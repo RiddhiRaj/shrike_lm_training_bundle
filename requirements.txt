@@ -1,0 +1,8 @@
+# Install a CUDA-enabled PyTorch build separately using the official selector:
+# https://pytorch.org/get-started/locally/
+#
+# Then install this file:
+numpy>=2.0
+tokenizers>=0.23
+huggingface_hub>=0.30
+hf_xet>=1.1

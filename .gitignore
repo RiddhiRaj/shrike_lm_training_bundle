@@ -1,0 +1,35 @@
+# Python environments and caches
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Hugging Face caches
+.huggingface/
+**/.cache/huggingface/
+**/.huggingface/
+
+# Generated Shrike datasets and tokenizers
+shrike_*/raw/
+shrike_*/data/
+
+# Ignore non-model run artifacts, but keep PyTorch checkpoints for Git LFS
+shrike_*/runs/**
+!shrike_*/runs/**/
+!shrike_*/runs/**/*.pt
+
+# Temporary and local runtime files
+*.tmp
+*.log
+
+# Local editor and Codex metadata
+.idea/
+.vscode/
+.agents/
+.codex/
