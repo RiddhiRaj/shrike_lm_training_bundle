@@ -15,9 +15,11 @@ htmlcov/
 **/.cache/huggingface/
 **/.huggingface/
 
-# Generated Shrike datasets and tokenizers
+# Generated Shrike datasets; keep the trained tokenizer and its metadata
 shrike_*/raw/
-shrike_*/data/
+shrike_*/data/*
+!shrike_*/data/tokenizer.json
+!shrike_*/data/tokenizer.meta.json
 
 # Ignore non-model run artifacts, but keep PyTorch checkpoints for Git LFS
 shrike_*/runs/**

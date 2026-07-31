@@ -1,0 +1,45 @@
+{
+  "prompt": "Once upon a time, a little robot",
+  "prompt_tokens": [
+    1,
+    433,
+    442,
+    262,
+    401,
+    15,
+    262,
+    394,
+    2065
+  ],
+  "generated_tokens": [
+    286,
+    1284,
+    1484,
+    266,
+    1483,
+    17,
+    319,
+    286,
+    382,
+    1217,
+    270,
+    410,
+    269,
+    1413,
+    17,
+    319,
+    385,
+    262,
+    349,
+    498,
+    270,
+    714,
+    269,
+    901
+  ],
+  "decoded": "Once upon a time, a little robot was walking through the woods. He was very curious and wanted to explore. He saw a big tree and decided to climb",
+  "decoding": {
+    "temperature": 0,
+    "top_k": 1
+  }
+}
