@@ -116,11 +116,8 @@ void setup() {
         ESP.getPsramSize());
     print_heap("Boot");
 
-    if (oled_begin_auto()) {
-        Serial.printf("OLED detected: address=0x%02x SDA=%d SCL=%d\n",
-            oled_address(), oled_sda_pin(), oled_scl_pin());
-    } else {
-        Serial.println("OLED not detected on safe candidate GPIO pairs; serial output remains active.");
+    if (!oled_begin()) {
+        Serial.println("OLED not detected on SDA=IO7 SCL=IO6; serial output remains active.");
     }
     print_heap("After OLED init");
 
@@ -136,4 +133,3 @@ void loop() {
     }
     delay(20);
 }
-

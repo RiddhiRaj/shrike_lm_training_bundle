@@ -29,6 +29,7 @@ shrike_*/runs/**
 # Temporary and local runtime files
 *.tmp
 *.log
+firmware/.pio/
 
 # Local editor and Codex metadata
 .idea/
