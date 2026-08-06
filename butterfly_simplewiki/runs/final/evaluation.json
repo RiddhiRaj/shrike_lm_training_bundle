@@ -1,0 +1,15 @@
+{
+  "checkpoint": "butterfly_simplewiki/runs/final/deploy.pt",
+  "checkpoint_step": 11250,
+  "qat_active": true,
+  "validation_batches": 100,
+  "float": {
+    "loss": 3.285471521615982,
+    "perplexity": 26.721581147938327
+  },
+  "simulated_int4_int8": {
+    "loss": 3.3190251183509827,
+    "perplexity": 27.63339813020037
+  },
+  "quantization_loss_delta": 0.03355359673500047
+}

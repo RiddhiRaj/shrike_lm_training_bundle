@@ -1,0 +1,80 @@
+recipe: butterfly-simplewiki-12m
+
+prepare:
+  work_dir: butterfly_simplewiki
+  dataset_repo: wikimedia/wikipedia
+  dataset_file: 20231101.simple/train-00000-of-00001.parquet
+  revision: 3e1f92c331f318af862b87e2319ed5dc26d80f5d
+  vocab_size: 12288
+  tokenizer_articles: 0
+  max_articles: 0
+  validation_percent: 2
+  encode_batch_size: 256
+
+train:
+  work_dir: butterfly_simplewiki
+  run_name: final
+  seed: 2026
+  max_steps: 12000
+  warmup_steps: 400
+  qat_steps: 1000
+  micro_batch: 32
+  grad_accum: 8
+  eval_batch: 32
+  lr: 0.0008
+  min_lr: 0.00008
+  weight_decay: 0.1
+  grad_clip: 1.0
+  amp: auto
+  desktop_yield_ms: 0
+
+evaluate:
+  work_dir: butterfly_simplewiki
+  eval_batch: 32
+  eval_iters: 100
+  amp: auto
+  output: butterfly_simplewiki/runs/final/evaluation.json
+
+export:
+  checkpoint: butterfly_simplewiki/runs/final/deploy.pt
+  tokenizer: butterfly_simplewiki/data/tokenizer.json
+  output: deployment/simplewiki/model.bin
+  golden_dir: deployment/simplewiki/golden
+  prompt: The Earth is a planet that
+  max_new_tokens: 24
+
+release:
+  name: shrike-butterfly-simplewiki-12m
+  output_dir: dist/butterfly-simplewiki-12m
+  license: other
+  datasets:
+    - name: wikimedia/wikipedia
+      configuration: 20231101.simple
+      revision: 3e1f92c331f318af862b87e2319ed5dc26d80f5d
+      license: cc-by-sa-3.0-and-gfdl
+  artifacts:
+    - source: releases/butterfly-simplewiki-12m/README.md
+      name: README.md
+      role: model-card
+    - source: butterfly_simplewiki/data/dataset.manifest.json
+      role: dataset-manifest
+    - source: deployment/simplewiki/model.bin
+      role: esp32s3-model
+    - source: deployment/simplewiki/model.manifest.json
+      role: model-manifest
+    - source: butterfly_simplewiki/data/tokenizer.json
+      role: tokenizer
+    - source: butterfly_simplewiki/data/tokenizer.meta.json
+      role: tokenizer-metadata
+    - source: butterfly_simplewiki/runs/final/deploy.pt
+      role: pytorch-checkpoint
+    - source: butterfly_simplewiki/runs/final/metrics.jsonl
+      role: training-history
+    - source: butterfly_simplewiki/runs/final/evaluation.json
+      role: quantized-evaluation
+    - source: deployment/simplewiki/golden/expected_generated_tokens.json
+      name: golden/expected_generated_tokens.json
+      role: golden-output
+    - source: deployment/simplewiki/golden/expected_top_tokens.json
+      name: golden/expected_top_tokens.json
+      role: golden-output

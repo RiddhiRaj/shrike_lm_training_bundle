@@ -1,0 +1,7 @@
+# Install a CUDA-enabled PyTorch wheel separately, as described in README.md.
+-r requirements.txt
+onnx>=1.17,<1.18
+pyserial>=3.5
+Pillow>=11,<12
+# ESP-PPQ is required only for the final ESP32-S3 .espdl export.
+esp-ppq>=1.3.6,<1.4

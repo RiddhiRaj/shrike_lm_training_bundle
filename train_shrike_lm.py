@@ -71,6 +71,7 @@ import torch.nn.functional as F
 SPECIAL_TOKENS = ["<pad>", "<bos>", "<eos>", "<unk>"]
 TOKENIZER_MIN_FREQUENCY = 1
 DATASET_REPO = "roneneldan/TinyStories"
+DATASET_REVISION = "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64"
 TRAIN_FILENAME = "TinyStoriesV2-GPT4-train.txt"
 VALID_FILENAME = "TinyStoriesV2-GPT4-valid.txt"
 STORY_SEPARATOR = "<|endoftext|>"
@@ -289,6 +290,7 @@ def download_dataset(raw_dir: Path) -> tuple[Path, Path]:
         hf_hub_download(
             repo_id=DATASET_REPO,
             filename=TRAIN_FILENAME,
+            revision=DATASET_REVISION,
             repo_type="dataset",
             local_dir=raw_dir,
         )
@@ -298,6 +300,7 @@ def download_dataset(raw_dir: Path) -> tuple[Path, Path]:
         hf_hub_download(
             repo_id=DATASET_REPO,
             filename=VALID_FILENAME,
+            revision=DATASET_REVISION,
             repo_type="dataset",
             local_dir=raw_dir,
         )
@@ -1494,7 +1497,7 @@ def command_quant_check(args: argparse.Namespace) -> None:
     if not val_bin.exists():
         raise FileNotFoundError(f"Missing {val_bin}")
 
-    model, _ = load_model_checkpoint(
+    model, checkpoint = load_model_checkpoint(
         checkpoint_path,
         device,
         force_quantized=False,
@@ -1514,11 +1517,38 @@ def command_quant_check(args: argparse.Namespace) -> None:
     model.set_qat(True)
     quant_loss = evaluate(model, model, batcher, args.eval_iters, amp_dtype)
 
+    fp_perplexity = math.exp(min(fp_loss, 20.0))
+    quant_perplexity = math.exp(min(quant_loss, 20.0))
+    quant_delta = quant_loss - fp_loss
     print(f"FP validation loss       : {fp_loss:.6f}")
     print(f"INT4/INT8 simulated loss : {quant_loss:.6f}")
-    print(f"Quantization delta       : {quant_loss - fp_loss:+.6f}")
-    print(f"FP perplexity            : {math.exp(min(fp_loss, 20.0)):.4f}")
-    print(f"Quantized perplexity     : {math.exp(min(quant_loss, 20.0)):.4f}")
+    print(f"Quantization delta       : {quant_delta:+.6f}")
+    print(f"FP perplexity            : {fp_perplexity:.4f}")
+    print(f"Quantized perplexity     : {quant_perplexity:.4f}")
+
+    if args.output:
+        output_path = Path(args.output)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(
+            json.dumps(
+                {
+                    "checkpoint": str(checkpoint_path),
+                    "checkpoint_step": int(checkpoint.get("step", -1)),
+                    "qat_active": bool(checkpoint.get("qat_active", False)),
+                    "validation_batches": args.eval_iters,
+                    "float": {"loss": fp_loss, "perplexity": fp_perplexity},
+                    "simulated_int4_int8": {
+                        "loss": quant_loss,
+                        "perplexity": quant_perplexity,
+                    },
+                    "quantization_loss_delta": quant_delta,
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        print(f"Metrics written to       : {output_path}")
 
 
 def command_info(_: argparse.Namespace) -> None:
@@ -1645,6 +1675,7 @@ def build_parser() -> argparse.ArgumentParser:
     quant.add_argument("--work-dir", default="shrike_lm")
     quant.add_argument("--eval-batch", type=int, default=32)
     quant.add_argument("--eval-iters", type=int, default=80)
+    quant.add_argument("--output", default="")
     quant.add_argument(
         "--amp",
         choices=["auto", "bf16", "fp16"],

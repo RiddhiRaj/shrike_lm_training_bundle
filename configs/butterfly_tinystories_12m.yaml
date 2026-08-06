@@ -1,0 +1,72 @@
+recipe: butterfly-tinystories-12m
+
+prepare:
+  work_dir: shrike_lm
+  tokenizer_stories: 300000
+  encode_batch_size: 512
+  max_train_stories: 0
+  max_val_stories: 0
+
+train:
+  work_dir: shrike_lm
+  run_name: final
+  seed: 1337
+  max_steps: 25000
+  warmup_steps: 500
+  qat_steps: 1500
+  micro_batch: 32
+  grad_accum: 8
+  eval_batch: 32
+  lr: 0.0008
+  min_lr: 0.00008
+  weight_decay: 0.1
+  grad_clip: 1.0
+  amp: auto
+  desktop_yield_ms: 15
+
+evaluate:
+  work_dir: shrike_lm
+  eval_batch: 32
+  eval_iters: 80
+  amp: auto
+
+export:
+  checkpoint: shrike_lm/runs/final/deploy.pt
+  tokenizer: shrike_lm/data/tokenizer.json
+  output: deployment/model.bin
+  golden_dir: deployment/golden
+  prompt: Once upon a time, a little robot
+  max_new_tokens: 24
+
+release:
+  name: shrike-butterfly-tinystories-12m
+  output_dir: dist/butterfly-tinystories-12m
+  license: other
+  datasets:
+    - name: roneneldan/TinyStories
+      revision: f54c09fd23315a6f9c86f9dc80f725de7d8f9c64
+      license: cdla-sharing-1.0
+  artifacts:
+    - source: releases/butterfly-tinystories-12m/README.md
+      name: README.md
+      role: model-card
+    - source: releases/butterfly-tinystories-12m/metrics.json
+      role: evaluation
+    - source: shrike_lm/data/dataset.manifest.json
+      role: dataset-manifest
+    - source: deployment/model.bin
+      role: esp32s3-model
+    - source: deployment/model.manifest.json
+      role: model-manifest
+    - source: shrike_lm/data/tokenizer.json
+      role: tokenizer
+    - source: shrike_lm/data/tokenizer.meta.json
+      role: tokenizer-metadata
+    - source: shrike_lm/runs/final/deploy.pt
+      role: pytorch-checkpoint
+    - source: deployment/golden/expected_generated_tokens.json
+      name: golden/expected_generated_tokens.json
+      role: golden-output
+    - source: deployment/golden/expected_top_tokens.json
+      name: golden/expected_top_tokens.json
+      role: golden-output

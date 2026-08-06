@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <esp_heap_caps.h>
+#include <stdlib.h>
 
 #include "model_runtime.h"
 #include "oled_display.h"
@@ -8,7 +9,10 @@ namespace {
 
 constexpr int MCU_LED = 21;
 constexpr uint32_t MAX_NEW_TOKENS = 24;
+constexpr size_t SERIAL_LINE_BYTES = 1024;
 ShrikeRuntime runtime;
+char serial_line[SERIAL_LINE_BYTES] = {};
+size_t serial_line_length = 0;
 
 void print_heap(const char *stage) {
     Serial.printf(
@@ -29,8 +33,12 @@ void fatal(const char *message) {
     }
 }
 
-void run_generation() {
+void run_generation(const uint16_t *prompt_tokens, uint32_t prompt_count, const char *title) {
     const ModelHeader *header = runtime.header();
+    if (!prompt_tokens || prompt_count == 0 || prompt_count >= header->max_seq_len) {
+        Serial.println("Prompt must contain 1..context-1 token IDs.");
+        return;
+    }
     Serial.printf(
         "Model: vocab=%u d=%u layers=%u Q/KV=%u/%u context=%u file=%u bytes\n",
         header->vocab_size,
@@ -41,31 +49,31 @@ void run_generation() {
         header->max_seq_len,
         header->file_bytes
     );
-    Serial.printf("Prompt token IDs (%u):", runtime.prompt_count());
-    for (uint32_t i = 0; i < runtime.prompt_count(); ++i) {
-        Serial.printf(" %u", runtime.prompt_token(i));
+    Serial.printf("Prompt token IDs (%u):", prompt_count);
+    for (uint32_t i = 0; i < prompt_count; ++i) {
+        Serial.printf(" %u", prompt_tokens[i]);
     }
     Serial.println();
 
     oled_status("Shrike LM INT4", "Prefilling prompt...");
     print_heap("Before generation");
     uint16_t next_token = 0;
-    for (uint32_t position = 0; position < runtime.prompt_count(); ++position) {
+    for (uint32_t position = 0; position < prompt_count; ++position) {
         const uint32_t started = millis();
         digitalWrite(MCU_LED, HIGH);
-        next_token = runtime.infer_token(runtime.prompt_token(position), position);
+        next_token = runtime.infer_token(prompt_tokens[position], position);
         digitalWrite(MCU_LED, LOW);
         Serial.printf(
             "prefill %u/%u: input=%u next=%u time=%u ms\n",
             position + 1,
-            runtime.prompt_count(),
-            runtime.prompt_token(position),
+            prompt_count,
+            prompt_tokens[position],
             next_token,
             millis() - started
         );
     }
 
-    oled_begin_text("Once upon... robot");
+    oled_begin_text(title);
     Serial.println("\n--- SHRike greedy generation ---");
     for (uint32_t generated = 0; generated < MAX_NEW_TOKENS; ++generated) {
         if (next_token == 2) {
@@ -78,7 +86,7 @@ void run_generation() {
             Serial.write(reinterpret_cast<const uint8_t *>(piece), piece_length);
             oled_append_text(piece, piece_length);
         }
-        const uint32_t next_position = runtime.prompt_count() + generated;
+        const uint32_t next_position = prompt_count + generated;
         if (generated + 1 >= MAX_NEW_TOKENS || next_position >= header->max_seq_len) break;
         const uint32_t started = millis();
         digitalWrite(MCU_LED, HIGH);
@@ -95,7 +103,71 @@ void run_generation() {
     }
     Serial.println("\n--- generation complete ---");
     print_heap("After generation");
-    Serial.println("Send 'r' over serial to generate again.");
+    Serial.println("Send 'r' for the default prompt or paste 'p <token IDs>' for a new prompt.");
+}
+
+void run_default_generation() {
+    static uint16_t prompt[128] = {};
+    const uint32_t count = min(runtime.prompt_count(), static_cast<uint32_t>(128));
+    for (uint32_t index = 0; index < count; ++index) {
+        prompt[index] = runtime.prompt_token(index);
+    }
+    run_generation(prompt, count, "Shrike prompt");
+}
+
+void run_benchmark() {
+    const ModelHeader *header = runtime.header();
+    if (!runtime.prompt_count()) return;
+    const uint32_t started = millis();
+    for (uint32_t position = 0; position < runtime.prompt_count(); ++position) {
+        runtime.infer_token(runtime.prompt_token(position), position);
+    }
+    const uint32_t elapsed = millis() - started;
+    Serial.printf(
+        "SHRIKE_BENCHMARK {\"model_bytes\":%u,\"prompt_tokens\":%u,"
+        "\"total_ms\":%u,\"mean_token_ms\":%.3f,\"free_internal_bytes\":%u,"
+        "\"largest_internal_block_bytes\":%u,\"psram_bytes\":%u}\n",
+        header->file_bytes,
+        runtime.prompt_count(),
+        elapsed,
+        static_cast<double>(elapsed) / runtime.prompt_count(),
+        heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+        heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+        heap_caps_get_free_size(MALLOC_CAP_SPIRAM)
+    );
+}
+
+void handle_serial_line(char *line) {
+    while (*line == ' ' || *line == '\t') ++line;
+    if ((line[0] == 'r' || line[0] == 'R') && line[1] == '\0') {
+        run_default_generation();
+        return;
+    }
+    if ((line[0] == 'b' || line[0] == 'B') && line[1] == '\0') {
+        run_benchmark();
+        return;
+    }
+    if ((line[0] != 'p' && line[0] != 'P') || (line[1] != ' ' && line[1] != '\t')) {
+        Serial.println("Commands: r | b | p <BOS and prompt token IDs>");
+        return;
+    }
+
+    uint16_t tokens[128] = {};
+    uint32_t count = 0;
+    char *cursor = line + 2;
+    while (*cursor) {
+        while (*cursor == ' ' || *cursor == '\t' || *cursor == ',') ++cursor;
+        if (!*cursor) break;
+        char *end = nullptr;
+        const unsigned long value = strtoul(cursor, &end, 10);
+        if (end == cursor || value >= runtime.header()->vocab_size || count >= 128) {
+            Serial.println("Invalid prompt token list or token outside vocabulary.");
+            return;
+        }
+        tokens[count++] = static_cast<uint16_t>(value);
+        cursor = end;
+    }
+    run_generation(tokens, count, "Host prompt");
 }
 
 }  // namespace
@@ -123,13 +195,23 @@ void setup() {
 
     if (!runtime.begin()) fatal("model.bin invalid");
     print_heap("After model mmap");
-    run_generation();
+    run_default_generation();
 }
 
 void loop() {
-    if (Serial.available()) {
+    while (Serial.available()) {
         const int value = Serial.read();
-        if (value == 'r' || value == 'R') ESP.restart();
+        if (value == '\r') continue;
+        if (value == '\n') {
+            serial_line[serial_line_length] = '\0';
+            if (serial_line_length) handle_serial_line(serial_line);
+            serial_line_length = 0;
+        } else if (serial_line_length + 1 < SERIAL_LINE_BYTES) {
+            serial_line[serial_line_length++] = static_cast<char>(value);
+        } else {
+            serial_line_length = 0;
+            Serial.println("Serial command too long.");
+        }
     }
     delay(20);
 }

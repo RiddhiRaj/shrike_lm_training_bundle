@@ -1,0 +1,977 @@
+{
+  "format": "SHRKLM1",
+  "version": 1,
+  "checkpoint": "butterfly_simplewiki/runs/final/deploy.pt",
+  "checkpoint_sha256_lfs": "08c398677f67ed440f73f6a4390477318ce1b1f5454787a96946737314e9d927",
+  "tokenizer": "butterfly_simplewiki/data/tokenizer.json",
+  "model_config": {
+    "vocab_size": 12288,
+    "d_model": 192,
+    "n_layers": 6,
+    "n_q_heads": 6,
+    "n_kv_heads": 2,
+    "ffn_hidden": 384,
+    "ple_dim": 96,
+    "max_seq_len": 128,
+    "rope_theta": 10000.0,
+    "norm_eps": 1e-06,
+    "int4_group_size": 128
+  },
+  "qat_active": true,
+  "quantization": {
+    "weights": "symmetric signed INT4 [-7, 7]",
+    "group_size": 128,
+    "group_axis": "input dimension",
+    "scales": "IEEE-754 binary16",
+    "layout": "row-major",
+    "nibble_order": "low nibble first",
+    "activations": "dynamic symmetric INT8 [-127, 127]",
+    "kv_cache": "INT8, FP16 scale per token per KV head"
+  },
+  "file_bytes": 6192864,
+  "payload_crc32": "27c4bd2b",
+  "prompt": "The Earth is a planet that",
+  "prompt_tokens": [
+    1,
+    455,
+    2787,
+    315,
+    262,
+    5808,
+    449
+  ],
+  "expected_generated_tokens": [
+    315,
+    284,
+    268,
+    9197,
+    17,
+    202,
+    202,
+    455,
+    2787,
+    315,
+    268,
+    5808,
+    10525,
+    17,
+    415,
+    315,
+    268,
+    5808,
+    10525,
+    17,
+    415,
+    315,
+    268,
+    5808
+  ],
+  "vocab_index_bytes": 49156,
+  "vocab_data_bytes": 66274,
+  "sections": [
+    {
+      "id": 0,
+      "name": "tok_emb.weight",
+      "shape": [
+        12288,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 1179648,
+      "scale_bytes": 49152,
+      "total_bytes": 1228800
+    },
+    {
+      "id": 1,
+      "name": "ple_table.weight",
+      "shape": [
+        12288,
+        576
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 3538944,
+      "scale_bytes": 122880,
+      "total_bytes": 3661824
+    },
+    {
+      "id": 2,
+      "name": "ple_model_proj.weight",
+      "shape": [
+        576,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 55296,
+      "scale_bytes": 2304,
+      "total_bytes": 57600
+    },
+    {
+      "id": 3,
+      "name": "ple_proj_norm.weight",
+      "shape": [
+        96
+      ],
+      "dtype": "float32",
+      "data_bytes": 384,
+      "scale_bytes": 0,
+      "total_bytes": 384
+    },
+    {
+      "id": 4,
+      "name": "blocks.0.attn_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 5,
+      "name": "blocks.0.attn.q_proj.weight",
+      "shape": [
+        192,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 18432,
+      "scale_bytes": 768,
+      "total_bytes": 19200
+    },
+    {
+      "id": 6,
+      "name": "blocks.0.attn.k_proj.weight",
+      "shape": [
+        64,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 6144,
+      "scale_bytes": 256,
+      "total_bytes": 6400
+    },
+    {
+      "id": 7,
+      "name": "blocks.0.attn.v_proj.weight",
+      "shape": [
+        64,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 6144,
+      "scale_bytes": 256,
+      "total_bytes": 6400
+    },
+    {
+      "id": 8,
+      "name": "blocks.0.attn.o_proj.weight",
+      "shape": [
+        192,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 18432,
+      "scale_bytes": 768,
+      "total_bytes": 19200
+    },
+    {
+      "id": 9,
+      "name": "blocks.0.ffn_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 10,
+      "name": "blocks.0.ffn.gate.weight",
+      "shape": [
+        384,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1536,
+      "total_bytes": 38400
+    },
+    {
+      "id": 11,
+      "name": "blocks.0.ffn.up.weight",
+      "shape": [
+        384,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1536,
+      "total_bytes": 38400
+    },
+    {
+      "id": 12,
+      "name": "blocks.0.ffn.down.weight",
+      "shape": [
+        192,
+        384
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1152,
+      "total_bytes": 38016
+    },
+    {
+      "id": 13,
+      "name": "blocks.0.ple_gate.weight",
+      "shape": [
+        96,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 9216,
+      "scale_bytes": 384,
+      "total_bytes": 9600
+    },
+    {
+      "id": 14,
+      "name": "blocks.0.ple_proj.weight",
+      "shape": [
+        192,
+        96
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 9216,
+      "scale_bytes": 384,
+      "total_bytes": 9600
+    },
+    {
+      "id": 15,
+      "name": "blocks.0.ple_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 16,
+      "name": "blocks.1.attn_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 17,
+      "name": "blocks.1.attn.q_proj.weight",
+      "shape": [
+        192,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 18432,
+      "scale_bytes": 768,
+      "total_bytes": 19200
+    },
+    {
+      "id": 18,
+      "name": "blocks.1.attn.k_proj.weight",
+      "shape": [
+        64,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 6144,
+      "scale_bytes": 256,
+      "total_bytes": 6400
+    },
+    {
+      "id": 19,
+      "name": "blocks.1.attn.v_proj.weight",
+      "shape": [
+        64,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 6144,
+      "scale_bytes": 256,
+      "total_bytes": 6400
+    },
+    {
+      "id": 20,
+      "name": "blocks.1.attn.o_proj.weight",
+      "shape": [
+        192,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 18432,
+      "scale_bytes": 768,
+      "total_bytes": 19200
+    },
+    {
+      "id": 21,
+      "name": "blocks.1.ffn_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 22,
+      "name": "blocks.1.ffn.gate.weight",
+      "shape": [
+        384,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1536,
+      "total_bytes": 38400
+    },
+    {
+      "id": 23,
+      "name": "blocks.1.ffn.up.weight",
+      "shape": [
+        384,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1536,
+      "total_bytes": 38400
+    },
+    {
+      "id": 24,
+      "name": "blocks.1.ffn.down.weight",
+      "shape": [
+        192,
+        384
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1152,
+      "total_bytes": 38016
+    },
+    {
+      "id": 25,
+      "name": "blocks.1.ple_gate.weight",
+      "shape": [
+        96,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 9216,
+      "scale_bytes": 384,
+      "total_bytes": 9600
+    },
+    {
+      "id": 26,
+      "name": "blocks.1.ple_proj.weight",
+      "shape": [
+        192,
+        96
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 9216,
+      "scale_bytes": 384,
+      "total_bytes": 9600
+    },
+    {
+      "id": 27,
+      "name": "blocks.1.ple_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 28,
+      "name": "blocks.2.attn_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 29,
+      "name": "blocks.2.attn.q_proj.weight",
+      "shape": [
+        192,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 18432,
+      "scale_bytes": 768,
+      "total_bytes": 19200
+    },
+    {
+      "id": 30,
+      "name": "blocks.2.attn.k_proj.weight",
+      "shape": [
+        64,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 6144,
+      "scale_bytes": 256,
+      "total_bytes": 6400
+    },
+    {
+      "id": 31,
+      "name": "blocks.2.attn.v_proj.weight",
+      "shape": [
+        64,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 6144,
+      "scale_bytes": 256,
+      "total_bytes": 6400
+    },
+    {
+      "id": 32,
+      "name": "blocks.2.attn.o_proj.weight",
+      "shape": [
+        192,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 18432,
+      "scale_bytes": 768,
+      "total_bytes": 19200
+    },
+    {
+      "id": 33,
+      "name": "blocks.2.ffn_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 34,
+      "name": "blocks.2.ffn.gate.weight",
+      "shape": [
+        384,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1536,
+      "total_bytes": 38400
+    },
+    {
+      "id": 35,
+      "name": "blocks.2.ffn.up.weight",
+      "shape": [
+        384,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1536,
+      "total_bytes": 38400
+    },
+    {
+      "id": 36,
+      "name": "blocks.2.ffn.down.weight",
+      "shape": [
+        192,
+        384
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1152,
+      "total_bytes": 38016
+    },
+    {
+      "id": 37,
+      "name": "blocks.2.ple_gate.weight",
+      "shape": [
+        96,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 9216,
+      "scale_bytes": 384,
+      "total_bytes": 9600
+    },
+    {
+      "id": 38,
+      "name": "blocks.2.ple_proj.weight",
+      "shape": [
+        192,
+        96
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 9216,
+      "scale_bytes": 384,
+      "total_bytes": 9600
+    },
+    {
+      "id": 39,
+      "name": "blocks.2.ple_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 40,
+      "name": "blocks.3.attn_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 41,
+      "name": "blocks.3.attn.q_proj.weight",
+      "shape": [
+        192,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 18432,
+      "scale_bytes": 768,
+      "total_bytes": 19200
+    },
+    {
+      "id": 42,
+      "name": "blocks.3.attn.k_proj.weight",
+      "shape": [
+        64,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 6144,
+      "scale_bytes": 256,
+      "total_bytes": 6400
+    },
+    {
+      "id": 43,
+      "name": "blocks.3.attn.v_proj.weight",
+      "shape": [
+        64,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 6144,
+      "scale_bytes": 256,
+      "total_bytes": 6400
+    },
+    {
+      "id": 44,
+      "name": "blocks.3.attn.o_proj.weight",
+      "shape": [
+        192,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 18432,
+      "scale_bytes": 768,
+      "total_bytes": 19200
+    },
+    {
+      "id": 45,
+      "name": "blocks.3.ffn_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 46,
+      "name": "blocks.3.ffn.gate.weight",
+      "shape": [
+        384,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1536,
+      "total_bytes": 38400
+    },
+    {
+      "id": 47,
+      "name": "blocks.3.ffn.up.weight",
+      "shape": [
+        384,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1536,
+      "total_bytes": 38400
+    },
+    {
+      "id": 48,
+      "name": "blocks.3.ffn.down.weight",
+      "shape": [
+        192,
+        384
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1152,
+      "total_bytes": 38016
+    },
+    {
+      "id": 49,
+      "name": "blocks.3.ple_gate.weight",
+      "shape": [
+        96,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 9216,
+      "scale_bytes": 384,
+      "total_bytes": 9600
+    },
+    {
+      "id": 50,
+      "name": "blocks.3.ple_proj.weight",
+      "shape": [
+        192,
+        96
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 9216,
+      "scale_bytes": 384,
+      "total_bytes": 9600
+    },
+    {
+      "id": 51,
+      "name": "blocks.3.ple_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 52,
+      "name": "blocks.4.attn_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 53,
+      "name": "blocks.4.attn.q_proj.weight",
+      "shape": [
+        192,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 18432,
+      "scale_bytes": 768,
+      "total_bytes": 19200
+    },
+    {
+      "id": 54,
+      "name": "blocks.4.attn.k_proj.weight",
+      "shape": [
+        64,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 6144,
+      "scale_bytes": 256,
+      "total_bytes": 6400
+    },
+    {
+      "id": 55,
+      "name": "blocks.4.attn.v_proj.weight",
+      "shape": [
+        64,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 6144,
+      "scale_bytes": 256,
+      "total_bytes": 6400
+    },
+    {
+      "id": 56,
+      "name": "blocks.4.attn.o_proj.weight",
+      "shape": [
+        192,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 18432,
+      "scale_bytes": 768,
+      "total_bytes": 19200
+    },
+    {
+      "id": 57,
+      "name": "blocks.4.ffn_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 58,
+      "name": "blocks.4.ffn.gate.weight",
+      "shape": [
+        384,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1536,
+      "total_bytes": 38400
+    },
+    {
+      "id": 59,
+      "name": "blocks.4.ffn.up.weight",
+      "shape": [
+        384,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1536,
+      "total_bytes": 38400
+    },
+    {
+      "id": 60,
+      "name": "blocks.4.ffn.down.weight",
+      "shape": [
+        192,
+        384
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1152,
+      "total_bytes": 38016
+    },
+    {
+      "id": 61,
+      "name": "blocks.4.ple_gate.weight",
+      "shape": [
+        96,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 9216,
+      "scale_bytes": 384,
+      "total_bytes": 9600
+    },
+    {
+      "id": 62,
+      "name": "blocks.4.ple_proj.weight",
+      "shape": [
+        192,
+        96
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 9216,
+      "scale_bytes": 384,
+      "total_bytes": 9600
+    },
+    {
+      "id": 63,
+      "name": "blocks.4.ple_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 64,
+      "name": "blocks.5.attn_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 65,
+      "name": "blocks.5.attn.q_proj.weight",
+      "shape": [
+        192,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 18432,
+      "scale_bytes": 768,
+      "total_bytes": 19200
+    },
+    {
+      "id": 66,
+      "name": "blocks.5.attn.k_proj.weight",
+      "shape": [
+        64,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 6144,
+      "scale_bytes": 256,
+      "total_bytes": 6400
+    },
+    {
+      "id": 67,
+      "name": "blocks.5.attn.v_proj.weight",
+      "shape": [
+        64,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 6144,
+      "scale_bytes": 256,
+      "total_bytes": 6400
+    },
+    {
+      "id": 68,
+      "name": "blocks.5.attn.o_proj.weight",
+      "shape": [
+        192,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 18432,
+      "scale_bytes": 768,
+      "total_bytes": 19200
+    },
+    {
+      "id": 69,
+      "name": "blocks.5.ffn_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 70,
+      "name": "blocks.5.ffn.gate.weight",
+      "shape": [
+        384,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1536,
+      "total_bytes": 38400
+    },
+    {
+      "id": 71,
+      "name": "blocks.5.ffn.up.weight",
+      "shape": [
+        384,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1536,
+      "total_bytes": 38400
+    },
+    {
+      "id": 72,
+      "name": "blocks.5.ffn.down.weight",
+      "shape": [
+        192,
+        384
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 36864,
+      "scale_bytes": 1152,
+      "total_bytes": 38016
+    },
+    {
+      "id": 73,
+      "name": "blocks.5.ple_gate.weight",
+      "shape": [
+        96,
+        192
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 9216,
+      "scale_bytes": 384,
+      "total_bytes": 9600
+    },
+    {
+      "id": 74,
+      "name": "blocks.5.ple_proj.weight",
+      "shape": [
+        192,
+        96
+      ],
+      "dtype": "q4_group128_fp16_scale",
+      "data_bytes": 9216,
+      "scale_bytes": 384,
+      "total_bytes": 9600
+    },
+    {
+      "id": 75,
+      "name": "blocks.5.ple_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    },
+    {
+      "id": 76,
+      "name": "out_norm.weight",
+      "shape": [
+        192
+      ],
+      "dtype": "float32",
+      "data_bytes": 768,
+      "scale_bytes": 0,
+      "total_bytes": 768
+    }
+  ]
+}

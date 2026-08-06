@@ -1,0 +1,18 @@
+{
+  "splits": {
+    "train": {
+      "articles": 236884,
+      "tokens": 75382829,
+      "bytes": 150765658
+    },
+    "val": {
+      "articles": 4903,
+      "tokens": 1393355,
+      "bytes": 2786710
+    }
+  },
+  "model_config": {
+    "vocab_size": 12288,
+    "context": 128
+  }
+}

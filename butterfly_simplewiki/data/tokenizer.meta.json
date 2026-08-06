@@ -1,0 +1,12 @@
+{
+  "vocab_size": 12288,
+  "special_tokens": {
+    "<pad>": 0,
+    "<bos>": 1,
+    "<eos>": 2,
+    "<unk>": 3
+  },
+  "source": "wikimedia/wikipedia/20231101.simple/train-00000-of-00001.parquet@3e1f92c331f318af862b87e2319ed5dc26d80f5d",
+  "max_articles": 0,
+  "min_frequency": 1
+}

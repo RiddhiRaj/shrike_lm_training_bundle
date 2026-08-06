@@ -1,0 +1,13 @@
+{
+  "training_tokens": 819200000,
+  "steps": 25000,
+  "best_float_validation_loss_observed": 1.5608502209186554,
+  "best_float_perplexity_observed": 4.762869015014087,
+  "best_qat_validation_loss_observed": 1.614440268278122,
+  "best_qat_perplexity_observed": 5.0250744425746445,
+  "final_qat_validation_loss": 1.6341842114925385,
+  "final_qat_perplexity": 5.125275150534705,
+  "deployment_bytes": 6199216,
+  "parameter_count": 11689632,
+  "notes": "Observed metrics are taken from the checked-in training history; deploy.pt is the best QAT checkpoint rather than the final step."
+}

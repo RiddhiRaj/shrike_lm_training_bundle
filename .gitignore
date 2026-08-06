@@ -20,6 +20,7 @@ shrike_*/raw/
 shrike_*/data/*
 !shrike_*/data/tokenizer.json
 !shrike_*/data/tokenizer.meta.json
+!shrike_*/data/dataset.manifest.json
 
 # Ignore non-model run artifacts, but keep PyTorch checkpoints for Git LFS
 shrike_*/runs/**
@@ -30,6 +31,55 @@ shrike_*/runs/**
 *.tmp
 *.log
 firmware/.pio/
+dist/
+bumblebee_kws/raw/
+bumblebee_kws/data/*
+!bumblebee_kws/data/dataset.manifest.json
+bumblebee_kws/runs/*
+!bumblebee_kws/runs/final/
+bumblebee_kws/runs/final/*
+!bumblebee_kws/runs/final/best.pt
+!bumblebee_kws/runs/final/metrics.json
+!bumblebee_kws/runs/final/test_metrics.json
+bumblebee_kws/deployment/*
+!bumblebee_kws/deployment/bumblebee_kws.espdl
+!bumblebee_kws/deployment/bumblebee_kws.json
+!bumblebee_kws/deployment/bumblebee_kws.onnx
+!bumblebee_kws/deployment/golden_features.npy
+!bumblebee_kws/deployment/golden_logits.npy
+!bumblebee_kws/deployment/golden_quantized_logits.npy
+!bumblebee_kws/deployment/model.manifest.json
+!bumblebee_kws/deployment/quantized_test_metrics.json
+bumblebee_person/raw/
+bumblebee_person/pretrained/
+bumblebee_person/data/*
+!bumblebee_person/data/dataset.manifest.json
+bumblebee_person/runs/*
+!bumblebee_person/runs/final/
+bumblebee_person/runs/final/*
+!bumblebee_person/runs/final/best.pt
+!bumblebee_person/runs/final/metrics.json
+!bumblebee_person/runs/final/test_metrics.json
+bumblebee_person/deployment/*
+!bumblebee_person/deployment/bumblebee_person.espdl
+!bumblebee_person/deployment/bumblebee_person.json
+!bumblebee_person/deployment/bumblebee_person.onnx
+!bumblebee_person/deployment/golden_image.npy
+!bumblebee_person/deployment/golden_logits.npy
+!bumblebee_person/deployment/golden_quantized_logits.npy
+!bumblebee_person/deployment/model.manifest.json
+!bumblebee_person/deployment/quantized_test_metrics.json
+butterfly_simplewiki/raw/
+butterfly_simplewiki/data/*
+!butterfly_simplewiki/data/tokenizer.json
+!butterfly_simplewiki/data/tokenizer.meta.json
+!butterfly_simplewiki/data/data_meta.json
+!butterfly_simplewiki/data/dataset.manifest.json
+butterfly_simplewiki/runs/**
+!butterfly_simplewiki/runs/**/
+!butterfly_simplewiki/runs/**/*.pt
+!butterfly_simplewiki/runs/**/metrics.jsonl
+!butterfly_simplewiki/runs/**/evaluation.json
 
 # Local editor and Codex metadata
 .idea/

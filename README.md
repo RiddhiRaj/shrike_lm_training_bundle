@@ -1,7 +1,31 @@
-# Shrike-PLE-GQA-12M training bundle
+# Shrike model training bundle
 
-This bundle trains the exact 11,689,632-parameter model proposed for an
-ESP32-S3 Shrike Fi with 8 MiB flash and no PSRAM.
+This repository contains the reproducible Shrike model families for an ESP32-S3
+Shrike-fi with 8 MiB flash and no PSRAM:
+
+- **Butterfly**: generative language models using the custom `SHRKLM1` INT4
+  runtime. Recipes now cover TinyStories and Simple English Wikipedia.
+- **Bumblebee**: compact task models exported as INT8 ESP-DL artifacts.
+  Recipes now cover offline keyword spotting and camera person presence.
+
+Both Butterfly variants have exactly 11,689,632 trainable parameters.
+
+Dataset download locations, pinned revisions, integrity hashes, and restoration
+commands are recorded in [`DATASETS.md`](DATASETS.md). Large local dataset
+payloads may be safely removed after training.
+
+## Trained model candidates
+
+| Recipe | Task | Validation result | Deployment artifact |
+| --- | --- | --- | --- |
+| `butterfly-tinystories-12m` | TinyStories generation | See its packaged metrics | `SHRKLM1` INT4 |
+| `butterfly-simplewiki-12m` | SimpleWiki completion | 26.72 FP / 27.63 quantized perplexity | 5.91 MiB `SHRKLM1` |
+| `bumblebee-kws` | 12-class speech commands | 0.9495 INT8 macro F1 | 29,984-byte ESP-DL |
+| `bumblebee-person` | Whole-image person presence | 0.8602 INT8 macro F1 | 2,398,864-byte ESP-DL |
+
+The desktop evaluation gates pass for both Bumblebee candidates. Physical
+ESP32-S3 latency, memory, and golden-output checks still require a connected
+board before either artifact should be called hardware-validated.
 
 ## 1. Environment
 
@@ -24,7 +48,30 @@ print("BF16:", torch.cuda.is_bf16_supported() if torch.cuda.is_available() else 
 PY
 ```
 
-## 2. Confirm the model count
+For Bumblebee training and ESP-DL export, install the additional dependencies:
+
+```bash
+pip install -r requirements-bumblebee.txt
+```
+
+## Unified recipe interface
+
+```bash
+python shrike.py recipes
+python shrike.py prepare --recipe butterfly-tinystories-12m
+python shrike.py train --config configs/butterfly_tinystories_12m.yaml
+python shrike.py evaluate \
+  --config configs/butterfly_tinystories_12m.yaml \
+  --checkpoint shrike_lm/runs/final/deploy.pt
+python shrike.py export \
+  --target shrike-lm \
+  --config configs/butterfly_tinystories_12m.yaml
+python shrike.py package --config configs/butterfly_tinystories_12m.yaml
+```
+
+The original `train_shrike_lm.py` commands remain supported for compatibility.
+
+## Butterfly: confirm the model count
 
 ```bash
 python train_shrike_lm.py info
@@ -32,7 +79,7 @@ python train_shrike_lm.py info
 
 The total must be exactly `11,689,632`.
 
-## 3. Prepare TinyStories
+## Prepare TinyStories
 
 This downloads approximately 2.25 GB of raw text, trains a 12,288-token
 byte-level BPE tokenizer, and writes uint16 token streams.
@@ -51,7 +98,7 @@ python train_shrike_lm.py prepare \
   --max-val-stories 2000
 ```
 
-## 4. Smoke-test training
+## Smoke-test Butterfly training
 
 ```bash
 python train_shrike_lm.py train \
@@ -69,7 +116,7 @@ python train_shrike_lm.py train \
   --sample-every 25
 ```
 
-## 5. Final balanced run on RTX 5070 8 GB
+## Final Butterfly run on RTX 5070 8 GB
 
 ```bash
 nice -n 10 python train_shrike_lm.py train \
@@ -108,7 +155,7 @@ nice -n 15 python train_shrike_lm.py train \
 
 The effective token batch remains unchanged.
 
-## 6. Resume after interruption
+## Resume after interruption
 
 ```bash
 python train_shrike_lm.py train \
@@ -120,7 +167,7 @@ python train_shrike_lm.py train \
 When resuming, repeat any non-default training arguments used in the original
 run, especially `max-steps`, `qat-steps`, `micro-batch`, and `grad-accum`.
 
-## 7. Outputs
+## Butterfly outputs
 
 Under `shrike_lm/runs/final/`:
 
@@ -130,7 +177,7 @@ Under `shrike_lm/runs/final/`:
 - `deploy.pt`: copy of `best_qat.pt` when QAT completed
 - `metrics.jsonl`: validation history
 
-## 8. Generate a sample
+## Generate a Butterfly sample
 
 ```bash
 python train_shrike_lm.py sample \
@@ -141,7 +188,7 @@ python train_shrike_lm.py sample \
   --top-k 20
 ```
 
-## 9. Measure quantization damage
+## Measure Butterfly quantization damage
 
 ```bash
 python train_shrike_lm.py quant-check \
@@ -149,5 +196,95 @@ python train_shrike_lm.py quant-check \
   --work-dir shrike_lm
 ```
 
-This script produces a deployment-trained checkpoint. Packing it into the
-Shrike flash binary and writing the ESP32 inference kernels is a separate step.
+## Prompts are runtime data, not trained weights
+
+The prompt passed to `export_shrike_model.py` is stored as a short token-ID
+array for the standalone boot demo. It is not embedded into the model's learned
+parameters. In particular, `ple_table.weight` is a learned token/per-layer
+embedding table shared by every input, not a stored prompt.
+
+Encode any prompt on the host and paste the resulting `p ...` command into the
+firmware serial monitor:
+
+```bash
+python shrike.py encode-prompt --prompt "Once upon a time, a small bee"
+```
+
+Firmware serial commands are:
+
+- `r`: generate from the default prompt stored in `model.bin`
+- `p <token IDs>`: generate from a host-tokenized prompt
+- `b`: emit a machine-readable latency and memory benchmark
+
+## Bumblebee KWS
+
+The first Bumblebee recipe uses the official Speech Commands v0.02 split and a
+small depthwise-separable CNN over 40-band log-mel features.
+
+```bash
+python shrike.py prepare --recipe bumblebee-kws
+python shrike.py train --config configs/bumblebee_kws.yaml
+python shrike.py evaluate \
+  --config configs/bumblebee_kws.yaml \
+  --checkpoint bumblebee_kws/runs/final/best.pt
+python shrike.py export \
+  --target esp32s3-espdl \
+  --config configs/bumblebee_kws.yaml
+python shrike.py package --config configs/bumblebee_kws.yaml
+```
+
+Training uses CUDA automatically when available and also supports a slower CPU
+run. Set `train.resume: auto` to continue an interrupted run from `last.pt`. A
+KWS release is accepted only after macro F1 reaches 0.90, INT8 degradation is at
+most three percentage points, and the ESP32-S3 reproduces the golden output
+without PSRAM.
+
+## Bumblebee Person Presence
+
+The camera recipe fine-tunes ImageNet-initialized MobileNetV2 on the official
+PASCAL VOC 2012 person-presence classification splits at 96x96 resolution.
+
+```bash
+python shrike.py prepare --recipe bumblebee-person
+python shrike.py train --config configs/bumblebee_person.yaml
+python shrike.py evaluate \
+  --config configs/bumblebee_person.yaml \
+  --checkpoint bumblebee_person/runs/final/best.pt
+python shrike.py export \
+  --target esp32s3-espdl \
+  --config configs/bumblebee_person.yaml
+python shrike.py package --config configs/bumblebee_person.yaml
+```
+
+The production config requires CUDA for training. Its export gate checks macro
+F1 >= 0.85 and limits INT8 macro-F1 loss to 0.03.
+
+## Butterfly SimpleWiki 12M
+
+This recipe downloads the pinned November 2023 Simple English Wikipedia
+snapshot, creates a deterministic article-level validation split, trains a new
+12,288-token BPE tokenizer, and runs the final 1,000 of 12,000 steps with
+quantization-aware training.
+
+```bash
+python shrike.py prepare --recipe butterfly-simplewiki-12m
+python shrike.py train --config configs/butterfly_simplewiki_12m.yaml
+python shrike.py evaluate \
+  --config configs/butterfly_simplewiki_12m.yaml \
+  --checkpoint butterfly_simplewiki/runs/final/deploy.pt
+python shrike.py export \
+  --target shrike-lm \
+  --config configs/butterfly_simplewiki_12m.yaml
+python shrike.py package --config configs/butterfly_simplewiki_12m.yaml
+```
+
+The prepared corpus contains 75,382,829 training tokens and 1,393,355
+validation tokens. The completed run processed 393,216,000 sampled tokens.
+
+## Physical-board benchmark
+
+After flashing firmware, collect the JSON benchmark over USB serial:
+
+```bash
+python shrike.py benchmark --device /dev/ttyACM0 --output benchmark.json
+```
