@@ -1,0 +1,29 @@
+{
+  "architectures": [
+    "ShrikeForCausalLM"
+  ],
+  "auto_map": {
+    "AutoConfig": "configuration_shrike.ShrikeConfig",
+    "AutoModelForCausalLM": "modeling_shrike.ShrikeForCausalLM"
+  },
+  "bos_token_id": 1,
+  "d_model": 192,
+  "eos_token_id": 2,
+  "ffn_hidden": 384,
+  "int4_group_size": 128,
+  "max_position_embeddings": 128,
+  "model_type": "shrike_lm",
+  "n_kv_heads": 2,
+  "n_layers": 6,
+  "n_q_heads": 6,
+  "norm_eps": 1e-06,
+  "pad_token_id": 0,
+  "ple_dim": 96,
+  "qat_enabled": true,
+  "rope_theta": 10000.0,
+  "tie_word_embeddings": true,
+  "transformers_version": "4.57.0",
+  "unk_token_id": 3,
+  "use_cache": false,
+  "vocab_size": 12288
+}

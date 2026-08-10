@@ -2,16 +2,34 @@
 language: en
 pipeline_tag: text-generation
 tags:
+  - shrikelm
+  - butterfly
+  - custom-code
   - esp32-s3
   - shrike-fi
   - int4
   - tiny-stories
+library_name: transformers
 license: other
 datasets:
   - roneneldan/TinyStories
+model-index:
+  - name: Butterfly-12M-TinyStories
+    results:
+      - task:
+          type: text-generation
+          name: Text Generation
+        dataset:
+          type: roneneldan/TinyStories
+          name: TinyStories
+          split: validation
+        metrics:
+          - type: perplexity
+            name: Quantized validation perplexity
+            value: 5.0250744425746445
 ---
 
-# Shrike Butterfly TinyStories 12M
+# ShrikeLM Butterfly 12M — TinyStories
 
 Butterfly TinyStories is an 11,689,632-parameter decoder-only language model
 trained from scratch on TinyStoriesV2-GPT4. Its deployment artifact is designed
@@ -34,23 +52,63 @@ prompt. The deployment binary contains a small optional startup prompt for the
 standalone firmware demo; new prompts can be encoded on a host and sent as token
 IDs over USB serial.
 
+## Transformers use
+
+This is a custom Transformers architecture, so loading it requires
+`trust_remote_code=True`. The default forward pass simulates the model's QAT
+INT4 weights and dynamic INT8 activations; `model.safetensors` retains the
+learned floating-point parameters from which that simulation is computed.
+
+```python
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+model_id = "riddhiraj/Butterfly-12M-TinyStories"
+tokenizer = AutoTokenizer.from_pretrained(model_id, trust_remote_code=True)
+model = AutoModelForCausalLM.from_pretrained(
+    model_id,
+    trust_remote_code=True,
+)
+
+inputs = tokenizer("Once upon a time", return_tensors="pt")
+outputs = model.generate(
+    **inputs,
+    max_new_tokens=80,
+    do_sample=True,
+    temperature=0.8,
+    top_k=20,
+)
+print(tokenizer.decode(outputs[0], skip_special_tokens=True))
+```
+
+For unquantized desktop inference, call `model.set_qat(False)`. That mode is
+useful for comparison but does not reproduce the embedded deployment path.
+
 ## Training
 
 The production run processed 819,200,000 tokens over 25,000 optimizer steps.
 The last 1,500 steps used quantization-aware training. See `metrics.json` and
 `model.manifest.json` for evaluation and binary-layout details.
 
-## Use
+## ESP32 prompt encoding
 
-Encode a prompt for the serial firmware:
+The repository also includes `model.bin`, the 6.2 MB `SHRKLM1` artifact used by
+the Shrike-fi firmware. The included standalone `encode_prompt.py` converts text
+into the serial command expected by that firmware:
 
 ```bash
-python shrike.py encode-prompt --prompt "Once upon a time"
+python encode_prompt.py --prompt "Once upon a time"
 ```
 
 The resulting line begins with `p` and can be pasted into the serial monitor.
-For desktop sampling and complete training instructions, use the commands in the
-repository's root README.
+The script uses only the tokenizer and configuration included in this public
+model repository; it does not require the private training code.
+
+## Golden generation check
+
+`model.manifest.json` records a fixed prompt and the tokens expected from greedy
+decoding. This is a deterministic regression test—not a claim that the sample
+is ideal or especially high quality. Matching it confirms that Transformers and
+the embedded runtime are executing the packaged model consistently.
 
 ## Limitations
 

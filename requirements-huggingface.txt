@@ -1,0 +1,6 @@
+-r requirements.txt
+
+# Build and verify a Transformers-compatible Hugging Face release.
+safetensors>=0.4
+huggingface_hub>=0.34,<1
+transformers>=4.57,<5

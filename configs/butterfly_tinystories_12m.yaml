@@ -39,7 +39,7 @@ export:
   max_new_tokens: 24
 
 release:
-  name: shrike-butterfly-tinystories-12m
+  name: Butterfly-12M-TinyStories
   output_dir: dist/butterfly-tinystories-12m
   license: other
   datasets:
