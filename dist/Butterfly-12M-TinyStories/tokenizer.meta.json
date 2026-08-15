@@ -1,0 +1,12 @@
+{
+  "vocab_size": 12288,
+  "special_tokens": {
+    "<pad>": 0,
+    "<bos>": 1,
+    "<eos>": 2,
+    "<unk>": 3
+  },
+  "source": "shrike_lm/raw/TinyStoriesV2-GPT4-train.prefix.txt",
+  "tokenizer_stories": 300000,
+  "min_frequency": 1
+}

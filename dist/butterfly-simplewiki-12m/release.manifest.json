@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "name": "shrike-butterfly-simplewiki-12m",
+  "recipe": "butterfly-simplewiki-12m",
+  "license": "other",
+  "datasets": [
+    {
+      "name": "wikimedia/wikipedia",
+      "configuration": "20231101.simple",
+      "revision": "3e1f92c331f318af862b87e2319ed5dc26d80f5d",
+      "license": "cc-by-sa-3.0-and-gfdl"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "README.md",
+      "bytes": 1597,
+      "sha256": "d5699eb0a3ad63fe0edebed213f5238eb5c26aa565e2a6c0457efec581316b3e",
+      "role": "model-card"
+    },
+    {
+      "path": "dataset.manifest.json",
+      "bytes": 543,
+      "sha256": "6712f56af69c8e9faab0f98fdef2014deabed5d1e82ff587ddf1b31784e86656",
+      "role": "dataset-manifest"
+    },
+    {
+      "path": "model.bin",
+      "bytes": 6192864,
+      "sha256": "23781f1539f80965031ab40c5631f37cb10dd177f939e86a85482e479389bfb9",
+      "role": "esp32s3-model"
+    },
+    {
+      "path": "model.manifest.json",
+      "bytes": 19441,
+      "sha256": "6e5ccd645ffc54d58fb14eda651abe876f9198b8b71c4cf974d6330b498f4927",
+      "role": "model-manifest"
+    },
+    {
+      "path": "tokenizer.json",
+      "bytes": 827913,
+      "sha256": "997e1f6eaa4d8e2a309c195e781a72e9351112045f1c3feaf1cd29418b9a57dd",
+      "role": "tokenizer"
+    },
+    {
+      "path": "tokenizer.meta.json",
+      "bytes": 280,
+      "sha256": "46d32e4ffc7b129cd0b1b37bb14cc0a871d8255ff731860cf7124d825b6465dc",
+      "role": "tokenizer-metadata"
+    },
+    {
+      "path": "deploy.pt",
+      "bytes": 46802186,
+      "sha256": "ed32e7c3221bf441e1e009ece15a90980c18839586dc17dc7632707531211633",
+      "role": "pytorch-checkpoint"
+    },
+    {
+      "path": "metrics.jsonl",
+      "bytes": 10786,
+      "sha256": "1b08c24199c5f0299635d275c65d03142920191053fc447b67964ec513f2e3ce",
+      "role": "training-history"
+    },
+    {
+      "path": "evaluation.json",
+      "bytes": 379,
+      "sha256": "37ca08214591a4f66e7c866949e44301f4a179cb9ee81a3ae9424e0c3a40b7a4",
+      "role": "quantized-evaluation"
+    },
+    {
+      "path": "golden/expected_generated_tokens.json",
+      "bytes": 578,
+      "sha256": "8ab485dbe52742d0c20d69800f7c33da7e9baf1bb40bf08abb15096fed02b616",
+      "role": "golden-output"
+    },
+    {
+      "path": "golden/expected_top_tokens.json",
+      "bytes": 776,
+      "sha256": "e7a63ba5f09622d9feaf7b70ead170469bcdb8f8d8bdc52ffcafc3c23dafbe8b",
+      "role": "golden-output"
+    }
+  ]
+}

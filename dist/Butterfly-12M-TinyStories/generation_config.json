@@ -1,0 +1,12 @@
+{
+  "_from_model_config": true,
+  "bos_token_id": 1,
+  "do_sample": true,
+  "eos_token_id": 2,
+  "max_new_tokens": 120,
+  "pad_token_id": 0,
+  "temperature": 0.8,
+  "top_k": 20,
+  "transformers_version": "4.57.0",
+  "use_cache": false
+}

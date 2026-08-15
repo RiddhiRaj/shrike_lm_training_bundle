@@ -1,0 +1,23 @@
+{
+  "dataset": "wikimedia/wikipedia",
+  "configuration": "20231101.simple",
+  "revision": "3e1f92c331f318af862b87e2319ed5dc26d80f5d",
+  "license": [
+    "cc-by-sa-3.0",
+    "gfdl"
+  ],
+  "source_sha256": "31bded16768a47c286becd292079122f5d7d4397a17b87d4250a00ccd581e6f0",
+  "splits": {
+    "train": {
+      "articles": 236884,
+      "tokens": 75382829,
+      "bytes": 150765658
+    },
+    "val": {
+      "articles": 4903,
+      "tokens": 1393355,
+      "bytes": 2786710
+    }
+  },
+  "validation_assignment": "sha256(article_id) mod 100 < 2"
+}

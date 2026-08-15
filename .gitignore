@@ -31,7 +31,6 @@ shrike_*/runs/**
 *.tmp
 *.log
 firmware/.pio/
-dist/
 bumblebee_kws/raw/
 bumblebee_kws/data/*
 !bumblebee_kws/data/dataset.manifest.json

@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "name": "shrike-bumblebee-kws",
+  "recipe": "bumblebee-kws",
+  "license": "other",
+  "datasets": [
+    {
+      "name": "Speech Commands v0.02",
+      "url": "http://download.tensorflow.org/data/speech_commands_v0.02.tar.gz",
+      "license": "cc-by-4.0"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "README.md",
+      "bytes": 1860,
+      "sha256": "865e68bfa5c9eb05899f56440ea2b3e39c73c2d9c2a7400168c5be35c9ef2e17",
+      "role": "model-card"
+    },
+    {
+      "path": "bumblebee_kws.espdl",
+      "bytes": 29984,
+      "sha256": "e545596f510af9bffc1e3c0ca45c06251ca0c4c7a204dbbcc7c0fd43243cfb25",
+      "role": "esp32s3-model"
+    },
+    {
+      "path": "bumblebee_kws.onnx",
+      "bytes": 54878,
+      "sha256": "0342a6222655c0d874d1cf6bc1bd7cdd671b9aa137dfc0fdb07cf90db7c66de1",
+      "role": "interchange-model"
+    },
+    {
+      "path": "model.manifest.json",
+      "bytes": 8361,
+      "sha256": "fdbbae184cc19f369766f65ceb2c40208b4ea76821db98ba25601d78092774f2",
+      "role": "model-manifest"
+    },
+    {
+      "path": "dataset.manifest.json",
+      "bytes": 722,
+      "sha256": "8aebe24ad9a68f7cfa02cbe3e758de76c77f2193e968eb58960132e0de23a682",
+      "role": "dataset-manifest"
+    },
+    {
+      "path": "best.pt",
+      "bytes": 235169,
+      "sha256": "59ee26d44a70807c6a7bb0ea3c3eb2aeed8ccb718e90a4b2d876671e37c473f3",
+      "role": "pytorch-checkpoint"
+    },
+    {
+      "path": "metrics.json",
+      "bytes": 127104,
+      "sha256": "69017046066b4c5f2c2479efe8de1b4fafa84057fda73977ac4b43748edea586",
+      "role": "training-history"
+    },
+    {
+      "path": "test_metrics.json",
+      "bytes": 3093,
+      "sha256": "ee417968887a2c83167aea72c42da0f20c070a8543343d1b2af6c19cc32e62d2",
+      "role": "evaluation"
+    },
+    {
+      "path": "quantized_test_metrics.json",
+      "bytes": 3316,
+      "sha256": "09c2120a6586c51d0836c692b31e1bfee1bfd172547d269590a37f88cad5f733",
+      "role": "quantized-evaluation"
+    },
+    {
+      "path": "quantization.json",
+      "bytes": 33701,
+      "sha256": "119fb5f060ab9b1de36c79add63f405c6aabaaf15c65ac5261929f7d4b5a38a2",
+      "role": "quantization-config"
+    },
+    {
+      "path": "golden_features.npy",
+      "bytes": 15648,
+      "sha256": "9dc6f6867613111e41b34214e048840660f85adbf46235c57fed76b3c8a3b097",
+      "role": "golden-input"
+    },
+    {
+      "path": "golden_logits.npy",
+      "bytes": 176,
+      "sha256": "d871a68fd7078af5f5a53bce7c1900e666cdf226b514cd96365cfdb056f6f070",
+      "role": "golden-output-float"
+    },
+    {
+      "path": "golden_quantized_logits.npy",
+      "bytes": 176,
+      "sha256": "87c41fcb39f468b7d3070051981b99d2a9462ad6a58b4cd66be9cdcf8266012c",
+      "role": "golden-output-int8"
+    }
+  ]
+}

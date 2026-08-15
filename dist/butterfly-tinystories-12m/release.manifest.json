@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "name": "shrike-butterfly-tinystories-12m",
+  "recipe": "butterfly-tinystories-12m",
+  "license": "other",
+  "datasets": [
+    {
+      "name": "roneneldan/TinyStories",
+      "revision": "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64",
+      "license": "cdla-sharing-1.0"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "README.md",
+      "bytes": 2197,
+      "sha256": "242d9929a0f4b72703a471f7e4949a6578b6ac59c170645972315dcb7cc60412",
+      "role": "model-card"
+    },
+    {
+      "path": "metrics.json",
+      "bytes": 583,
+      "sha256": "9895c2dc132ba82898f8ef38e246e83278dc07006cb0c0a063dfc85eef66aa21",
+      "role": "evaluation"
+    },
+    {
+      "path": "dataset.manifest.json",
+      "bytes": 726,
+      "sha256": "31d0787f9ab60a6c7521d376ada91eb9ce2aa2d3cdcfe5db238d28e6c1d13f97",
+      "role": "dataset-manifest"
+    },
+    {
+      "path": "model.bin",
+      "bytes": 6199216,
+      "sha256": "6ce804e134dbf02f3d03123757cbfc947ff9e1fe3ef480818fa1a0efe3581d92",
+      "role": "esp32s3-model"
+    },
+    {
+      "path": "model.manifest.json",
+      "bytes": 19438,
+      "sha256": "6ee908dd9775a3952c4737642637a42e19ef5e89d1062bc91ed631ee0c6eff41",
+      "role": "model-manifest"
+    },
+    {
+      "path": "tokenizer.json",
+      "bytes": 842913,
+      "sha256": "195272083fb3759b456c54518d5e631d6373cce606ff37cc63672ea5ab1bae0a",
+      "role": "tokenizer"
+    },
+    {
+      "path": "tokenizer.meta.json",
+      "bytes": 233,
+      "sha256": "9dbbe6e7753dd48eee0fca74e29fbdf2aa1efe74b89e00c306ae7c74f862f2f1",
+      "role": "tokenizer-metadata"
+    },
+    {
+      "path": "deploy.pt",
+      "bytes": 46802186,
+      "sha256": "08c398677f67ed440f73f6a4390477318ce1b1f5454787a96946737314e9d927",
+      "role": "pytorch-checkpoint"
+    },
+    {
+      "path": "golden/expected_generated_tokens.json",
+      "bytes": 622,
+      "sha256": "a4316647981c9b79ecedc60c9d7d6152e84c275aaaca05008256676b8d71aaf6",
+      "role": "golden-output"
+    },
+    {
+      "path": "golden/expected_top_tokens.json",
+      "bytes": 773,
+      "sha256": "a90d5097c173f2f61ea41ef8a85be0b0d80f6b0484588ff61ce858c7f7305f50",
+      "role": "golden-output"
+    }
+  ]
+}

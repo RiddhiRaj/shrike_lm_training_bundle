@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "name": "shrike-bumblebee-person",
+  "recipe": "bumblebee-person",
+  "license": "other",
+  "datasets": [
+    {
+      "name": "PASCAL VOC 2012",
+      "url": "https://www.robots.ox.ac.uk/~vgg/projects/pascal/VOC/voc2012/",
+      "license": "dataset-specific-terms"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "README.md",
+      "bytes": 1263,
+      "sha256": "ba821211a23f91bd096165ba08ccf0882a82b8e55b04e89955849d897e7e37db",
+      "role": "model-card"
+    },
+    {
+      "path": "bumblebee_person.espdl",
+      "bytes": 2398864,
+      "sha256": "c903d7d32c457a4c2a012a3851deefb8fc8c0956429aed795d7796843b4ba156",
+      "role": "esp32s3-model"
+    },
+    {
+      "path": "bumblebee_person.onnx",
+      "bytes": 8875415,
+      "sha256": "f71b7ce8e4447e0e735c529e433752c37336ece044754beed8c659a647d8280d",
+      "role": "interchange-model"
+    },
+    {
+      "path": "model.manifest.json",
+      "bytes": 2199,
+      "sha256": "867fcf26307fcf2cec64348527851a6c1ca3cd28d4a6c8f14542087fa30ee349",
+      "role": "model-manifest"
+    },
+    {
+      "path": "dataset.manifest.json",
+      "bytes": 673,
+      "sha256": "5a92035b19cd9c62593147c8fe6d7552eb26e74fb7810beb9a42d4c4e8706a9f",
+      "role": "dataset-manifest"
+    },
+    {
+      "path": "best.pt",
+      "bytes": 27102039,
+      "sha256": "899728b89784ed4fccd27a0ed9207bd6b7a0dadf9685429de5795a61ba397e03",
+      "role": "pytorch-checkpoint"
+    },
+    {
+      "path": "metrics.json",
+      "bytes": 24061,
+      "sha256": "fc09a1863c847819b7e90014153bd1b436f27e97a323cc32598d4a6b37f4dcd6",
+      "role": "training-history"
+    },
+    {
+      "path": "test_metrics.json",
+      "bytes": 536,
+      "sha256": "4257410d0b9baa72aabd367be0163928cb00cfcd0020463a9d49ac05d6a91452",
+      "role": "evaluation"
+    },
+    {
+      "path": "quantized_test_metrics.json",
+      "bytes": 753,
+      "sha256": "0f6f78cede3520e72306117ee22ad0e6b62214b53d09e045ebe2a5b601902091",
+      "role": "quantized-evaluation"
+    },
+    {
+      "path": "quantization.json",
+      "bytes": 289277,
+      "sha256": "4bbed10344d0ce3fb507445a7840e1650c54d7294f960584161ff116ed8a3308",
+      "role": "quantization-config"
+    },
+    {
+      "path": "golden_image.npy",
+      "bytes": 110720,
+      "sha256": "20764eba911df10b5e11068ee8b5dc83f6405aa8586dfb9b6b8f3fe676c34b9c",
+      "role": "golden-input"
+    },
+    {
+      "path": "golden_logits.npy",
+      "bytes": 136,
+      "sha256": "797048d3dc9798d17d613e18a6fe7b66500f42b410ba9a50d0e613e008478c8c",
+      "role": "golden-output-float"
+    },
+    {
+      "path": "golden_quantized_logits.npy",
+      "bytes": 136,
+      "sha256": "16134517b7052bc9b75f605ce189d995102f3be160d42523c87f86c22ee9dae4",
+      "role": "golden-output-int8"
+    }
+  ]
+}

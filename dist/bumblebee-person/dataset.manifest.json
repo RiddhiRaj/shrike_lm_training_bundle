@@ -1,0 +1,36 @@
+{
+  "dataset": "PASCAL VOC 2012 train/validation",
+  "task": "whole-image person presence",
+  "source": "https://thor.robots.ox.ac.uk/pascal/VOC/voc2012/VOCtrainval_11-May-2012.tar",
+  "archive_md5": "6cd6e144f989b92b3379bac3b3de84fd",
+  "labels": [
+    "no_person",
+    "person"
+  ],
+  "splits": {
+    "train": {
+      "examples": 5717,
+      "person": 1994,
+      "no_person": 3723
+    },
+    "val": {
+      "examples": 5823,
+      "person": 2093,
+      "no_person": 3730
+    }
+  },
+  "image_config": {
+    "input_size": 96,
+    "resize_size": 112,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  }
+}
