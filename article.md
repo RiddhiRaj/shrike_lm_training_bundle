@@ -33,9 +33,9 @@ The demonstration made the memory tradeoff concrete. It also used a larger memor
 | parameters | 28.9M | 11.69M |
 | flash | 16 MB | 8 MB |
 | PSRAM | 8 MB | None |
-| quantized model | 14.9 MB | ~5.2 MB |
+| quantized model | 14.9 MB | ~5.9 MB |
 | PLE table parameters | About 25M | 7,077,888 |
-| generation rate | 9.88 tps | ~0.8S tps |
+| generation rate | 9.88 tps | ~0.8  tps |
 
 I did not try to reproduce the larger parameter count. I changed the question: what architecture could fit a useful learning model, its vocabulary, and its runtime into an 8 MB device with no external RAM?
 
