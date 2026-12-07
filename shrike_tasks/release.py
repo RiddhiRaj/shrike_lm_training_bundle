@@ -6,6 +6,8 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from .config import resolve_path
+
 
 def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
     digest = hashlib.sha256()
@@ -20,11 +22,7 @@ def package_release(config: dict[str, Any], output_dir: str | Path | None = None
     if not isinstance(release, dict):
         raise ValueError("Config requires a 'release' mapping")
 
-    config_path = Path(config["_config_path"])
-    repo_root = config_path.parent.parent
-    destination = Path(output_dir or release.get("output_dir", "dist/unnamed"))
-    if not destination.is_absolute():
-        destination = repo_root / destination
+    destination = resolve_path(config, output_dir or release.get("output_dir", "dist/unnamed"))
     destination.mkdir(parents=True, exist_ok=True)
 
     artifacts = release.get("artifacts", [])
@@ -35,9 +33,7 @@ def package_release(config: dict[str, Any], output_dir: str | Path | None = None
     for entry in artifacts:
         if not isinstance(entry, dict) or "source" not in entry:
             raise ValueError(f"Invalid artifact entry: {entry!r}")
-        source = Path(entry["source"])
-        if not source.is_absolute():
-            source = repo_root / source
+        source = resolve_path(config, entry["source"])
         required = bool(entry.get("required", True))
         if not source.exists():
             if required:

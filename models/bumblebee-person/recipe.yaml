@@ -1,7 +1,7 @@
 recipe: bumblebee-person
 
 prepare:
-  work_dir: bumblebee_person
+  work_dir: models/bumblebee-person
   url: https://thor.robots.ox.ac.uk/pascal/VOC/voc2012/VOCtrainval_11-May-2012.tar
   md5: 6cd6e144f989b92b3379bac3b3de84fd
 
@@ -20,7 +20,7 @@ model:
 
 train:
   seed: 2026
-  output_dir: bumblebee_person/runs/final
+  output_dir: models/bumblebee-person/runs/final
   epochs: 30
   batch_size: 128
   workers: 4
@@ -31,17 +31,17 @@ train:
   grad_clip: 5.0
   require_cuda: true
   pretrained_url: https://download.pytorch.org/models/mobilenet_v2-7ebf99e0.pth
-  pretrained_dir: bumblebee_person/pretrained
+  pretrained_dir: models/bumblebee-person/pretrained
 
 evaluate:
   split: val
   batch_size: 256
   workers: 4
-  output: bumblebee_person/runs/final/test_metrics.json
+  output: models/bumblebee-person/runs/final/test_metrics.json
 
 export:
-  checkpoint: bumblebee_person/runs/final/best.pt
-  output_dir: bumblebee_person/deployment
+  checkpoint: models/bumblebee-person/runs/final/best.pt
+  output_dir: models/bumblebee-person/deployment
   calibration_samples: 512
   calibration_algorithm: percentile
   equalization: true
@@ -60,31 +60,31 @@ release:
       url: https://www.robots.ox.ac.uk/~vgg/projects/pascal/VOC/voc2012/
       license: dataset-specific-terms
   artifacts:
-    - source: releases/bumblebee-person/README.md
+    - source: models/bumblebee-person/README.md
       name: README.md
       role: model-card
-    - source: bumblebee_person/deployment/bumblebee_person.espdl
+    - source: models/bumblebee-person/deployment/bumblebee_person.espdl
       role: esp32s3-model
-    - source: bumblebee_person/deployment/bumblebee_person.onnx
+    - source: models/bumblebee-person/deployment/bumblebee_person.onnx
       role: interchange-model
-    - source: bumblebee_person/deployment/model.manifest.json
+    - source: models/bumblebee-person/deployment/model.manifest.json
       role: model-manifest
-    - source: bumblebee_person/data/dataset.manifest.json
+    - source: models/bumblebee-person/data/dataset.manifest.json
       role: dataset-manifest
-    - source: bumblebee_person/runs/final/best.pt
+    - source: models/bumblebee-person/runs/final/best.pt
       role: pytorch-checkpoint
-    - source: bumblebee_person/runs/final/metrics.json
+    - source: models/bumblebee-person/runs/final/metrics.json
       role: training-history
-    - source: bumblebee_person/runs/final/test_metrics.json
+    - source: models/bumblebee-person/runs/final/test_metrics.json
       role: evaluation
-    - source: bumblebee_person/deployment/quantized_test_metrics.json
+    - source: models/bumblebee-person/deployment/quantized_test_metrics.json
       role: quantized-evaluation
-    - source: bumblebee_person/deployment/bumblebee_person.json
+    - source: models/bumblebee-person/deployment/bumblebee_person.json
       name: quantization.json
       role: quantization-config
-    - source: bumblebee_person/deployment/golden_image.npy
+    - source: models/bumblebee-person/deployment/golden_image.npy
       role: golden-input
-    - source: bumblebee_person/deployment/golden_logits.npy
+    - source: models/bumblebee-person/deployment/golden_logits.npy
       role: golden-output-float
-    - source: bumblebee_person/deployment/golden_quantized_logits.npy
+    - source: models/bumblebee-person/deployment/golden_quantized_logits.npy
       role: golden-output-int8

@@ -20,7 +20,7 @@ microphone.
 
 The model uses a compact depthwise-separable CNN over normalized 40-band log-mel
 features. Training, official dataset splits, ONNX export, ESP-PPQ INT8 export,
-golden vectors, and test metrics are driven by `configs/bumblebee_kws.yaml`.
+golden vectors, and test metrics are driven by `models/bumblebee-kws/recipe.yaml`.
 
 ## Results
 

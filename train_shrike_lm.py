@@ -25,23 +25,23 @@ The final QAT phase simulates:
 Commands
 --------
 Prepare TinyStories V2 GPT-4 data and tokenizer:
-    python train_shrike_lm.py prepare --work-dir shrike_lm
+    python train_shrike_lm.py prepare --work-dir models/butterfly-tinystories-12m
 
 Train:
-    python train_shrike_lm.py train --work-dir shrike_lm --run-name final
+    python train_shrike_lm.py train --work-dir models/butterfly-tinystories-12m --run-name final
 
 Resume:
-    python train_shrike_lm.py train --work-dir shrike_lm --run-name final --resume auto
+    python train_shrike_lm.py train --work-dir models/butterfly-tinystories-12m --run-name final --resume auto
 
 Sample:
     python train_shrike_lm.py sample \
-        --checkpoint shrike_lm/runs/final/deploy.pt \
+        --checkpoint models/butterfly-tinystories-12m/runs/final/deploy.pt \
         --prompt "Once upon a time, a little robot"
 
 Evaluate FP and deployment-simulated quantized losses:
     python train_shrike_lm.py quant-check \
-        --checkpoint shrike_lm/runs/final/deploy.pt \
-        --work-dir shrike_lm
+        --checkpoint models/butterfly-tinystories-12m/runs/final/deploy.pt \
+        --work-dir models/butterfly-tinystories-12m
 """
 
 from __future__ import annotations
@@ -1575,7 +1575,7 @@ def build_parser() -> argparse.ArgumentParser:
         "prepare",
         help="Download TinyStories, train tokenizer and create uint16 token files.",
     )
-    prepare.add_argument("--work-dir", default="shrike_lm")
+    prepare.add_argument("--work-dir", default="models/butterfly-tinystories-12m")
     prepare.add_argument(
         "--tokenizer-stories",
         type=int,
@@ -1603,7 +1603,7 @@ def build_parser() -> argparse.ArgumentParser:
         "train",
         help="Train and checkpoint the final model.",
     )
-    train.add_argument("--work-dir", default="shrike_lm")
+    train.add_argument("--work-dir", default="models/butterfly-tinystories-12m")
     train.add_argument("--run-name", default="final")
     train.add_argument("--resume", default="", help="Path, 'auto', or empty.")
     train.add_argument("--seed", type=int, default=1337)
@@ -1672,7 +1672,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Compare float and simulated deployment quantization losses.",
     )
     quant.add_argument("--checkpoint", required=True)
-    quant.add_argument("--work-dir", default="shrike_lm")
+    quant.add_argument("--work-dir", default="models/butterfly-tinystories-12m")
     quant.add_argument("--eval-batch", type=int, default=32)
     quant.add_argument("--eval-iters", type=int, default=80)
     quant.add_argument("--output", default="")

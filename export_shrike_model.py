@@ -373,10 +373,10 @@ def export(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--checkpoint", default="shrike_lm/runs/final/deploy.pt")
-    parser.add_argument("--tokenizer", default="shrike_lm/data/tokenizer.json")
-    parser.add_argument("--output", default="deployment/model.bin")
-    parser.add_argument("--golden-dir", default="deployment/golden")
+    parser.add_argument("--checkpoint", default="models/butterfly-tinystories-12m/runs/final/deploy.pt")
+    parser.add_argument("--tokenizer", default="models/butterfly-tinystories-12m/data/tokenizer.json")
+    parser.add_argument("--output", default="models/butterfly-tinystories-12m/deployment/model.bin")
+    parser.add_argument("--golden-dir", default="models/butterfly-tinystories-12m/deployment/golden")
     parser.add_argument("--prompt", default=DEFAULT_PROMPT)
     parser.add_argument("--max-new-tokens", type=int, default=24)
     return parser

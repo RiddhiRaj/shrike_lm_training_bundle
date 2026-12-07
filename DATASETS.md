@@ -18,8 +18,9 @@ python shrike.py prepare --recipe bumblebee-person
 ```
 
 Each recipe recreates its raw and prepared data beneath its own work directory.
-The exact configuration is stored in `configs/`, while the small retained
-`data/dataset.manifest.json` files record hashes and split statistics.
+Each directory under `models/` contains a `recipe.yaml` and a
+`data/dataset.manifest.json` with hashes and split statistics. The cleanup
+records below use the paths that were in use when the cleanup was performed.
 
 ## Butterfly TinyStories 12M
 

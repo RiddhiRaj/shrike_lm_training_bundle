@@ -1,5 +1,5 @@
 {
-  "checkpoint": "butterfly_simplewiki/runs/final/deploy.pt",
+  "checkpoint": "models/butterfly-simplewiki-12m/runs/final/deploy.pt",
   "checkpoint_step": 11250,
   "qat_active": true,
   "validation_batches": 100,
