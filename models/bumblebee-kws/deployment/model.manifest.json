@@ -1,6 +1,6 @@
 {
   "recipe": "bumblebee-kws",
-  "checkpoint": "bumblebee_kws/runs/final/best.pt",
+  "checkpoint": "models/bumblebee-kws/runs/final/best.pt",
   "labels": [
     "silence",
     "unknown",

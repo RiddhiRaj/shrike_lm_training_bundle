@@ -7,15 +7,23 @@ import yaml
 
 
 def resolve_path(config: dict[str, Any], value: str | Path) -> Path:
-    """Resolve a recipe path relative to the repository containing configs/."""
+    """Resolve configured paths from the root of either recipe layout."""
     path = Path(value)
     if path.is_absolute():
         return path
-    return Path(config["_config_path"]).parent.parent / path
+    config_dir = Path(config["_config_path"]).parent
+    if config_dir.parent.name == "models" and config_dir.name == config.get("recipe"):
+        return config_dir.parent.parent / path
+    return config_dir.parent / path
 
 
 def load_config(path: str | Path) -> dict[str, Any]:
     config_path = Path(path)
+    if config_path.suffix == ".yaml" and config_path.parent.name == "configs" and not config_path.exists():
+        recipe_dir = config_path.stem.replace("_", "-")
+        relocated = config_path.parent.parent / "models" / recipe_dir / "recipe.yaml"
+        if relocated.is_file():
+            config_path = relocated
     with config_path.open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
     if not isinstance(config, dict):

@@ -12,10 +12,10 @@ from shrike_tasks.release import package_release, validate_release_manifest
 
 
 RECIPES = {
-    "butterfly-tinystories-12m": "configs/butterfly_tinystories_12m.yaml",
-    "butterfly-simplewiki-12m": "configs/butterfly_simplewiki_12m.yaml",
-    "bumblebee-kws": "configs/bumblebee_kws.yaml",
-    "bumblebee-person": "configs/bumblebee_person.yaml",
+    "butterfly-tinystories-12m": "models/butterfly-tinystories-12m/recipe.yaml",
+    "butterfly-simplewiki-12m": "models/butterfly-simplewiki-12m/recipe.yaml",
+    "bumblebee-kws": "models/bumblebee-kws/recipe.yaml",
+    "bumblebee-person": "models/bumblebee-person/recipe.yaml",
 }
 
 
@@ -77,7 +77,7 @@ def command_evaluate(args: argparse.Namespace) -> None:
     config = load_config(args.config) if args.config else None
     recipe = config["recipe"] if config else args.recipe
     if recipe.startswith("butterfly-"):
-        values = dict((config or {}).get("evaluate", {}))
+        values = dict((config or default_config(recipe)).get("evaluate", {}))
         values["checkpoint"] = args.checkpoint
         invoke_lm("quant-check", values)
     elif recipe == "bumblebee-kws":
@@ -197,7 +197,7 @@ def build_parser() -> argparse.ArgumentParser:
     benchmark.set_defaults(func=command_benchmark)
 
     prompt = commands.add_parser("encode-prompt")
-    prompt.add_argument("--tokenizer", default="shrike_lm/data/tokenizer.json")
+    prompt.add_argument("--tokenizer", default="models/butterfly-tinystories-12m/data/tokenizer.json")
     prompt.add_argument("--prompt", required=True)
     prompt.set_defaults(func=command_encode_prompt)
     return parser

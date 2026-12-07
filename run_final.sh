@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-WORK_DIR="${1:-shrike_lm}"
+WORK_DIR="${1:-models/butterfly-tinystories-12m}"
 RUN_NAME="${2:-final}"
 
 python train_shrike_lm.py prepare --work-dir "$WORK_DIR"

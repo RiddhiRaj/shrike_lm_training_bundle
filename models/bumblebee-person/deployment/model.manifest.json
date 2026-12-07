@@ -1,6 +1,6 @@
 {
   "recipe": "bumblebee-person",
-  "checkpoint": "bumblebee_person/runs/final/best.pt",
+  "checkpoint": "models/bumblebee-person/runs/final/best.pt",
   "labels": [
     "no_person",
     "person"

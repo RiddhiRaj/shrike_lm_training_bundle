@@ -91,6 +91,15 @@ The last 1,500 steps used quantization-aware training. See `metrics.json` and
 
 ## ESP32 prompt encoding
 
+From the training repository root, encode a prompt with the tokenizer in this
+model's `data/` directory.
+
+```bash
+python shrike.py encode-prompt --prompt "Once upon a time"
+```
+
+In the packaged model directory, use the standalone helper below.
+
 The repository also includes `model.bin`, the 6.2 MB `SHRKLM1` artifact used by
 the Shrike-fi firmware. The included standalone `encode_prompt.py` converts text
 into the serial command expected by that firmware:

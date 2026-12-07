@@ -16,12 +16,16 @@ payloads may be safely removed after training.
 
 ## Trained model candidates
 
+Each model folder contains its recipe, model card, dataset metadata, checkpoints,
+and device exports. Packaged copies are in `dist/`, and board backups are in
+`deployment/backup/`.
+
 | Recipe | Task | Validation result | Deployment artifact |
 | --- | --- | --- | --- |
-| `butterfly-tinystories-12m` | TinyStories generation | See its packaged metrics | `SHRKLM1` INT4 |
-| `butterfly-simplewiki-12m` | SimpleWiki completion | 26.72 FP / 27.63 quantized perplexity | 5.91 MiB `SHRKLM1` |
-| `bumblebee-kws` | 12-class speech commands | 0.9495 INT8 macro F1 | 29,984-byte ESP-DL |
-| `bumblebee-person` | Whole-image person presence | 0.8602 INT8 macro F1 | 2,398,864-byte ESP-DL |
+| [`butterfly-tinystories-12m`](models/butterfly-tinystories-12m/) | TinyStories generation | See its packaged metrics | `SHRKLM1` INT4 |
+| [`butterfly-simplewiki-12m`](models/butterfly-simplewiki-12m/) | SimpleWiki completion | 26.72 FP / 27.63 quantized perplexity | 5.91 MiB `SHRKLM1` |
+| [`bumblebee-kws`](models/bumblebee-kws/) | 12-class speech commands | 0.9495 INT8 macro F1 | 29,984-byte ESP-DL |
+| [`bumblebee-person`](models/bumblebee-person/) | Whole-image person presence | 0.8602 INT8 macro F1 | 2,398,864-byte ESP-DL |
 
 The desktop evaluation gates pass for both Bumblebee candidates. Physical
 ESP32-S3 latency, memory, and golden-output checks still require a connected
@@ -59,14 +63,14 @@ pip install -r requirements-bumblebee.txt
 ```bash
 python shrike.py recipes
 python shrike.py prepare --recipe butterfly-tinystories-12m
-python shrike.py train --config configs/butterfly_tinystories_12m.yaml
+python shrike.py train --config models/butterfly-tinystories-12m/recipe.yaml
 python shrike.py evaluate \
-  --config configs/butterfly_tinystories_12m.yaml \
-  --checkpoint shrike_lm/runs/final/deploy.pt
+  --config models/butterfly-tinystories-12m/recipe.yaml \
+  --checkpoint models/butterfly-tinystories-12m/runs/final/deploy.pt
 python shrike.py export \
   --target shrike-lm \
-  --config configs/butterfly_tinystories_12m.yaml
-python shrike.py package --config configs/butterfly_tinystories_12m.yaml
+  --config models/butterfly-tinystories-12m/recipe.yaml
+python shrike.py package --config models/butterfly-tinystories-12m/recipe.yaml
 ```
 
 The original `train_shrike_lm.py` commands remain supported for compatibility.
@@ -85,7 +89,7 @@ This downloads approximately 2.25 GB of raw text, trains a 12,288-token
 byte-level BPE tokenizer, and writes uint16 token streams.
 
 ```bash
-python train_shrike_lm.py prepare --work-dir shrike_lm
+python train_shrike_lm.py prepare --work-dir models/butterfly-tinystories-12m
 ```
 
 For a quick pipeline test first:
@@ -120,7 +124,7 @@ python train_shrike_lm.py train \
 
 ```bash
 nice -n 10 python train_shrike_lm.py train \
-  --work-dir shrike_lm \
+  --work-dir models/butterfly-tinystories-12m \
   --run-name final \
   --max-steps 25000 \
   --warmup-steps 500 \
@@ -141,7 +145,7 @@ If the desktop is still sluggish, use:
 
 ```bash
 nice -n 15 python train_shrike_lm.py train \
-  --work-dir shrike_lm \
+  --work-dir models/butterfly-tinystories-12m \
   --run-name final \
   --resume auto \
   --max-steps 25000 \
@@ -159,7 +163,7 @@ The effective token batch remains unchanged.
 
 ```bash
 python train_shrike_lm.py train \
-  --work-dir shrike_lm \
+  --work-dir models/butterfly-tinystories-12m \
   --run-name final \
   --resume auto
 ```
@@ -169,7 +173,7 @@ run, especially `max-steps`, `qat-steps`, `micro-batch`, and `grad-accum`.
 
 ## Butterfly outputs
 
-Under `shrike_lm/runs/final/`:
+Under `models/butterfly-tinystories-12m/runs/final/`:
 
 - `last.pt`: resumable model, optimizer, scaler and RNG state
 - `best_float.pt`: best pre-QAT checkpoint
@@ -181,7 +185,7 @@ Under `shrike_lm/runs/final/`:
 
 ```bash
 python train_shrike_lm.py sample \
-  --checkpoint shrike_lm/runs/final/deploy.pt \
+  --checkpoint models/butterfly-tinystories-12m/runs/final/deploy.pt \
   --prompt "Once upon a time, a little robot" \
   --max-new-tokens 120 \
   --temperature 0.8 \
@@ -192,8 +196,8 @@ python train_shrike_lm.py sample \
 
 ```bash
 python train_shrike_lm.py quant-check \
-  --checkpoint shrike_lm/runs/final/deploy.pt \
-  --work-dir shrike_lm
+  --checkpoint models/butterfly-tinystories-12m/runs/final/deploy.pt \
+  --work-dir models/butterfly-tinystories-12m
 ```
 
 ## Prompts are runtime data, not trained weights
@@ -223,14 +227,14 @@ small depthwise-separable CNN over 40-band log-mel features.
 
 ```bash
 python shrike.py prepare --recipe bumblebee-kws
-python shrike.py train --config configs/bumblebee_kws.yaml
+python shrike.py train --config models/bumblebee-kws/recipe.yaml
 python shrike.py evaluate \
-  --config configs/bumblebee_kws.yaml \
-  --checkpoint bumblebee_kws/runs/final/best.pt
+  --config models/bumblebee-kws/recipe.yaml \
+  --checkpoint models/bumblebee-kws/runs/final/best.pt
 python shrike.py export \
   --target esp32s3-espdl \
-  --config configs/bumblebee_kws.yaml
-python shrike.py package --config configs/bumblebee_kws.yaml
+  --config models/bumblebee-kws/recipe.yaml
+python shrike.py package --config models/bumblebee-kws/recipe.yaml
 ```
 
 Training uses CUDA automatically when available and also supports a slower CPU
@@ -246,14 +250,14 @@ PASCAL VOC 2012 person-presence classification splits at 96x96 resolution.
 
 ```bash
 python shrike.py prepare --recipe bumblebee-person
-python shrike.py train --config configs/bumblebee_person.yaml
+python shrike.py train --config models/bumblebee-person/recipe.yaml
 python shrike.py evaluate \
-  --config configs/bumblebee_person.yaml \
-  --checkpoint bumblebee_person/runs/final/best.pt
+  --config models/bumblebee-person/recipe.yaml \
+  --checkpoint models/bumblebee-person/runs/final/best.pt
 python shrike.py export \
   --target esp32s3-espdl \
-  --config configs/bumblebee_person.yaml
-python shrike.py package --config configs/bumblebee_person.yaml
+  --config models/bumblebee-person/recipe.yaml
+python shrike.py package --config models/bumblebee-person/recipe.yaml
 ```
 
 The production config requires CUDA for training. Its export gate checks macro
@@ -268,14 +272,14 @@ quantization-aware training.
 
 ```bash
 python shrike.py prepare --recipe butterfly-simplewiki-12m
-python shrike.py train --config configs/butterfly_simplewiki_12m.yaml
+python shrike.py train --config models/butterfly-simplewiki-12m/recipe.yaml
 python shrike.py evaluate \
-  --config configs/butterfly_simplewiki_12m.yaml \
-  --checkpoint butterfly_simplewiki/runs/final/deploy.pt
+  --config models/butterfly-simplewiki-12m/recipe.yaml \
+  --checkpoint models/butterfly-simplewiki-12m/runs/final/deploy.pt
 python shrike.py export \
   --target shrike-lm \
-  --config configs/butterfly_simplewiki_12m.yaml
-python shrike.py package --config configs/butterfly_simplewiki_12m.yaml
+  --config models/butterfly-simplewiki-12m/recipe.yaml
+python shrike.py package --config models/butterfly-simplewiki-12m/recipe.yaml
 ```
 
 The prepared corpus contains 75,382,829 training tokens and 1,393,355

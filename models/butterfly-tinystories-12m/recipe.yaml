@@ -1,14 +1,14 @@
 recipe: butterfly-tinystories-12m
 
 prepare:
-  work_dir: shrike_lm
+  work_dir: models/butterfly-tinystories-12m
   tokenizer_stories: 300000
   encode_batch_size: 512
   max_train_stories: 0
   max_val_stories: 0
 
 train:
-  work_dir: shrike_lm
+  work_dir: models/butterfly-tinystories-12m
   run_name: final
   seed: 1337
   max_steps: 25000
@@ -25,16 +25,16 @@ train:
   desktop_yield_ms: 15
 
 evaluate:
-  work_dir: shrike_lm
+  work_dir: models/butterfly-tinystories-12m
   eval_batch: 32
   eval_iters: 80
   amp: auto
 
 export:
-  checkpoint: shrike_lm/runs/final/deploy.pt
-  tokenizer: shrike_lm/data/tokenizer.json
-  output: deployment/model.bin
-  golden_dir: deployment/golden
+  checkpoint: models/butterfly-tinystories-12m/runs/final/deploy.pt
+  tokenizer: models/butterfly-tinystories-12m/data/tokenizer.json
+  output: models/butterfly-tinystories-12m/deployment/model.bin
+  golden_dir: models/butterfly-tinystories-12m/deployment/golden
   prompt: Once upon a time, a little robot
   max_new_tokens: 24
 
@@ -47,26 +47,26 @@ release:
       revision: f54c09fd23315a6f9c86f9dc80f725de7d8f9c64
       license: cdla-sharing-1.0
   artifacts:
-    - source: releases/butterfly-tinystories-12m/README.md
+    - source: models/butterfly-tinystories-12m/README.md
       name: README.md
       role: model-card
-    - source: releases/butterfly-tinystories-12m/metrics.json
+    - source: models/butterfly-tinystories-12m/metrics.json
       role: evaluation
-    - source: shrike_lm/data/dataset.manifest.json
+    - source: models/butterfly-tinystories-12m/data/dataset.manifest.json
       role: dataset-manifest
-    - source: deployment/model.bin
+    - source: models/butterfly-tinystories-12m/deployment/model.bin
       role: esp32s3-model
-    - source: deployment/model.manifest.json
+    - source: models/butterfly-tinystories-12m/deployment/model.manifest.json
       role: model-manifest
-    - source: shrike_lm/data/tokenizer.json
+    - source: models/butterfly-tinystories-12m/data/tokenizer.json
       role: tokenizer
-    - source: shrike_lm/data/tokenizer.meta.json
+    - source: models/butterfly-tinystories-12m/data/tokenizer.meta.json
       role: tokenizer-metadata
-    - source: shrike_lm/runs/final/deploy.pt
+    - source: models/butterfly-tinystories-12m/runs/final/deploy.pt
       role: pytorch-checkpoint
-    - source: deployment/golden/expected_generated_tokens.json
+    - source: models/butterfly-tinystories-12m/deployment/golden/expected_generated_tokens.json
       name: golden/expected_generated_tokens.json
       role: golden-output
-    - source: deployment/golden/expected_top_tokens.json
+    - source: models/butterfly-tinystories-12m/deployment/golden/expected_top_tokens.json
       name: golden/expected_top_tokens.json
       role: golden-output

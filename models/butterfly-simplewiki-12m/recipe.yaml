@@ -1,7 +1,7 @@
 recipe: butterfly-simplewiki-12m
 
 prepare:
-  work_dir: butterfly_simplewiki
+  work_dir: models/butterfly-simplewiki-12m
   dataset_repo: wikimedia/wikipedia
   dataset_file: 20231101.simple/train-00000-of-00001.parquet
   revision: 3e1f92c331f318af862b87e2319ed5dc26d80f5d
@@ -12,7 +12,7 @@ prepare:
   encode_batch_size: 256
 
 train:
-  work_dir: butterfly_simplewiki
+  work_dir: models/butterfly-simplewiki-12m
   run_name: final
   seed: 2026
   max_steps: 12000
@@ -29,17 +29,17 @@ train:
   desktop_yield_ms: 0
 
 evaluate:
-  work_dir: butterfly_simplewiki
+  work_dir: models/butterfly-simplewiki-12m
   eval_batch: 32
   eval_iters: 100
   amp: auto
-  output: butterfly_simplewiki/runs/final/evaluation.json
+  output: models/butterfly-simplewiki-12m/runs/final/evaluation.json
 
 export:
-  checkpoint: butterfly_simplewiki/runs/final/deploy.pt
-  tokenizer: butterfly_simplewiki/data/tokenizer.json
-  output: deployment/simplewiki/model.bin
-  golden_dir: deployment/simplewiki/golden
+  checkpoint: models/butterfly-simplewiki-12m/runs/final/deploy.pt
+  tokenizer: models/butterfly-simplewiki-12m/data/tokenizer.json
+  output: models/butterfly-simplewiki-12m/deployment/model.bin
+  golden_dir: models/butterfly-simplewiki-12m/deployment/golden
   prompt: The Earth is a planet that
   max_new_tokens: 24
 
@@ -53,28 +53,28 @@ release:
       revision: 3e1f92c331f318af862b87e2319ed5dc26d80f5d
       license: cc-by-sa-3.0-and-gfdl
   artifacts:
-    - source: releases/butterfly-simplewiki-12m/README.md
+    - source: models/butterfly-simplewiki-12m/README.md
       name: README.md
       role: model-card
-    - source: butterfly_simplewiki/data/dataset.manifest.json
+    - source: models/butterfly-simplewiki-12m/data/dataset.manifest.json
       role: dataset-manifest
-    - source: deployment/simplewiki/model.bin
+    - source: models/butterfly-simplewiki-12m/deployment/model.bin
       role: esp32s3-model
-    - source: deployment/simplewiki/model.manifest.json
+    - source: models/butterfly-simplewiki-12m/deployment/model.manifest.json
       role: model-manifest
-    - source: butterfly_simplewiki/data/tokenizer.json
+    - source: models/butterfly-simplewiki-12m/data/tokenizer.json
       role: tokenizer
-    - source: butterfly_simplewiki/data/tokenizer.meta.json
+    - source: models/butterfly-simplewiki-12m/data/tokenizer.meta.json
       role: tokenizer-metadata
-    - source: butterfly_simplewiki/runs/final/deploy.pt
+    - source: models/butterfly-simplewiki-12m/runs/final/deploy.pt
       role: pytorch-checkpoint
-    - source: butterfly_simplewiki/runs/final/metrics.jsonl
+    - source: models/butterfly-simplewiki-12m/runs/final/metrics.jsonl
       role: training-history
-    - source: butterfly_simplewiki/runs/final/evaluation.json
+    - source: models/butterfly-simplewiki-12m/runs/final/evaluation.json
       role: quantized-evaluation
-    - source: deployment/simplewiki/golden/expected_generated_tokens.json
+    - source: models/butterfly-simplewiki-12m/deployment/golden/expected_generated_tokens.json
       name: golden/expected_generated_tokens.json
       role: golden-output
-    - source: deployment/simplewiki/golden/expected_top_tokens.json
+    - source: models/butterfly-simplewiki-12m/deployment/golden/expected_top_tokens.json
       name: golden/expected_top_tokens.json
       role: golden-output
