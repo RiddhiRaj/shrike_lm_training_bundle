@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <memory>
 #include <esp_partition.h>
 #include <esp_spi_flash.h>
 #include <freertos/FreeRTOS.h>
@@ -11,9 +12,12 @@
 
 class ShrikeRuntime {
 public:
-    bool begin();
+    bool begin(bool cache_vocab = true);
     uint32_t prompt_count() const;
     uint16_t prompt_token(uint32_t index) const;
+    uint32_t reusable_prefix(const uint16_t *tokens, uint32_t count) const;
+    uint32_t vocab_cache_bytes() const { return vocab_ ? sizeof(VocabCache) : 0; }
+    uint32_t skipped_blocks() const { return skipped_blocks_; }
     // Set predict=false for prompt positions whose logits will be discarded.
     uint16_t infer_token(uint16_t token, uint32_t position, bool predict = true);
     bool parallel() const { return worker_ != nullptr; }
@@ -29,8 +33,11 @@ private:
     struct Best {
         float logit;
         uint16_t token;
+        uint16_t skipped;
     };
     Best project_rows(uint32_t first, uint32_t end) const;
+    Best vocab_rows(uint32_t first, uint32_t end) const;
+    void cache_vocabulary();
     static void worker_loop(void *arg);
     void prepare_rope(uint32_t position);
     void rms_norm(const float *input, float *output, uint32_t dim, uint32_t weight_id) const;
@@ -42,6 +49,22 @@ private:
     const ModelHeader *header_ = nullptr;
     const TensorDesc *descriptors_ = nullptr;
     spi_flash_mmap_handle_t mmap_handle_ = 0;
+
+    // The two FP16 scales per word are expanded once. Each row also has
+    // a conservative norm for one aligned block of 64 signed weights.
+    struct VocabCache {
+        float scales[12288][2];
+        uint8_t norm[12288];
+    };
+    std::unique_ptr<VocabCache> vocab_;
+    uint32_t block_start_ = 0;
+    int32_t block_bias_ = 0;
+    int32_t block_norm_ = 0;
+    uint32_t skipped_blocks_ = 0;
+
+    // Only positions whose K/V entries are valid can be reused.
+    uint16_t cached_tokens_[128] = {};
+    uint32_t cached_count_ = 0;
 
     // One producer (the Arduino loop) publishes an immutable job until both
     // disjoint row ranges finish. A null output requests a vocabulary argmax.

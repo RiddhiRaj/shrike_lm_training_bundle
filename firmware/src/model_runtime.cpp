@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <new>
 
 namespace {
 
@@ -158,7 +159,7 @@ bool valid_layout(const ModelHeader &h, const TensorDesc *descs) {
 
 }  // namespace
 
-bool ShrikeRuntime::begin() {
+bool ShrikeRuntime::begin(bool cache_vocab) {
     const esp_partition_t *partition = esp_partition_find_first(
         ESP_PARTITION_TYPE_DATA,
         static_cast<esp_partition_subtype_t>(0x40),
@@ -231,7 +232,38 @@ bool ShrikeRuntime::begin() {
         worker_ = nullptr;
     }
 #endif
+    if (cache_vocab) cache_vocabulary();
     return true;
+}
+
+void ShrikeRuntime::cache_vocabulary() {
+    vocab_.reset(new (std::nothrow) VocabCache);
+    if (!vocab_) return;  // Low memory: keep the full projection path.
+    const TensorDesc &d = tensor(T_TOK_EMB);
+    const auto *weights = reinterpret_cast<const uint32_t *>(mapped_ + d.data_offset);
+    const auto *scales = reinterpret_cast<const uint32_t *>(mapped_ + d.scale_offset);
+    // Every row spans 96 bytes. Pick a complete 32-byte cache line inside
+    // its first group, even if the exported matrix begins mid-line.
+    block_start_ = 64 - 2 * (reinterpret_cast<uintptr_t>(weights) & 31u);
+    for (uint32_t row = 0; row < d.rows; ++row) {
+        const uint32_t pair = read_aligned_u32(scales + row);
+        for (uint32_t g = 0; g < 2; ++g) {
+            const uint16_t bits = static_cast<uint16_t>(pair >> (16 * g));
+            if (bits >= 0x7c00u) {  // The bound requires finite nonnegative scales.
+                vocab_.reset();
+                return;
+            }
+            vocab_->scales[row][g] = half_to_float(bits);
+        }
+        vocab_->norm[row] = shrike::norm_q4_64(weights + row * 24 + block_start_ / 8);
+    }
+}
+
+uint32_t ShrikeRuntime::reusable_prefix(const uint16_t *tokens, uint32_t count) const {
+    // Always run the final token to get a fresh prediction for this request.
+    uint32_t n = 0;
+    while (n < cached_count_ && n + 1 < count && cached_tokens_[n] == tokens[n]) ++n;
+    return n;
 }
 
 uint32_t ShrikeRuntime::prompt_count() const {
@@ -294,16 +326,26 @@ uint16_t ShrikeRuntime::project(uint32_t id, float scale, float *output) {
     scale_ = scale;
     output_ = output;
     const uint32_t rows = matrix_->rows;
-    if (!worker_) return project_rows(0, rows).token;
+    if (!output && vocab_) {
+        block_bias_ = shrike::q4_bias(quantized_ + block_start_, 64);
+        block_norm_ = shrike::norm_input_64(quantized_ + block_start_);
+    }
+    if (!worker_) {
+        const Best result = project_rows(0, rows);
+        if (!output) skipped_blocks_ += result.skipped;
+        return result.token;
+    }
 
     xTaskNotifyGive(worker_);
     Best best = project_rows(0, rows / 2);
     xSemaphoreTake(done_, portMAX_DELAY);
+    if (!output) skipped_blocks_ += best.skipped + worker_best_.skipped;
     // Strict comparison preserves the original lowest-token-ID tie break.
     return worker_best_.logit > best.logit ? worker_best_.token : best.token;
 }
 
 ShrikeRuntime::Best IRAM_ATTR ShrikeRuntime::project_rows(uint32_t first, uint32_t end) const {
+    if (!output_ && vocab_) return vocab_rows(first, end);
     const uint32_t cols = matrix_->cols;
     const uint32_t groups = matrix_->groups;
     const auto *weights = reinterpret_cast<const uint32_t *>(mapped_ + matrix_->data_offset)
@@ -312,7 +354,7 @@ ShrikeRuntime::Best IRAM_ATTR ShrikeRuntime::project_rows(uint32_t first, uint32
         + first * groups;
     const float scale = scale_;
     float *const output = output_;
-    Best best = {-std::numeric_limits<float>::infinity(), 0};
+    Best best = {-std::numeric_limits<float>::infinity(), 0, 0};
     for (uint32_t row = first; row < end; ++row) {
         float result = 0.0f;
         for (uint32_t g = 0; g < groups; ++g) {
@@ -322,9 +364,43 @@ ShrikeRuntime::Best IRAM_ATTR ShrikeRuntime::project_rows(uint32_t first, uint32
             result += static_cast<float>(dot) * scale * half_to_float(read_mapped_u16(scales + g));
         }
         if (output) output[row] = result;
-        else if (result > best.logit) best = {result, static_cast<uint16_t>(row)};
+        else if (result > best.logit) best = {result, static_cast<uint16_t>(row), 0};
         weights += cols / 8;
         scales += groups;
+    }
+    return best;
+}
+
+ShrikeRuntime::Best IRAM_ATTR ShrikeRuntime::vocab_rows(uint32_t first, uint32_t end) const {
+    const auto *w = reinterpret_cast<const uint32_t *>(mapped_ + matrix_->data_offset) + first * 24;
+    const uint32_t k = block_start_;
+    const int32_t partial_bias = bias_[0] - block_bias_;
+    const float scale = scale_;
+    const VocabCache &cache = *vocab_;
+    Best best = {-std::numeric_limits<float>::infinity(), 0, 0};
+    for (uint32_t row = first; row < end; ++row, w += 24) {
+        // Score all but one aligned block of the first 128 weights.
+        int32_t partial = shrike::dot_q4(w, quantized_, k, partial_bias);
+        partial += shrike::dot_q4(w + k / 8 + 8, quantized_ + k + 64, 64 - k, 0);
+        const int32_t tail = shrike::dot_q4(w + 16, quantized_ + 128, 64, bias_[1]);
+        const float right = static_cast<float>(tail) * scale * cache.scales[row][1];
+
+        // Cauchy-Schwarz: the missing integer dot is <= ||x|| * ||w||.
+        // Both norms round UP. Allow for float rounding in both products and
+        // the addition. Close calls and ties always get the complete score.
+        const int32_t upper_dot = partial + block_norm_ * cache.norm[row];
+        const float upper_left = static_cast<float>(upper_dot) * scale * cache.scales[row][0];
+        const float guard = 16 * std::numeric_limits<float>::epsilon() * (fabsf(upper_left) + fabsf(right));
+        if (upper_left + right + guard < best.logit) {
+            ++best.skipped;
+            continue;
+        }
+        const int32_t dot = partial + shrike::dot_q4(w + k / 8, quantized_ + k, 64, block_bias_);
+        const float score = static_cast<float>(dot) * scale * cache.scales[row][0] + right;
+        if (score > best.logit) {
+            best.logit = score;
+            best.token = static_cast<uint16_t>(row);
+        }
     }
     return best;
 }
@@ -419,6 +495,10 @@ void ShrikeRuntime::attention(uint32_t layer, uint32_t position) {
 
 uint16_t ShrikeRuntime::infer_token(uint16_t token, uint32_t position, bool predict) {
     if (!header_ || token >= header_->vocab_size || position >= header_->max_seq_len) return 0;
+    // Overwriting a position invalidates all later cache entries. A caller
+    // that jumps over a position cannot establish a reusable prefix.
+    cached_tokens_[position] = token;
+    cached_count_ = position <= cached_count_ ? position + 1 : 0;
     prepare_rope(position);
     embedding(T_TOK_EMB, token, x_);
     embedding(T_PLE_TABLE, token, table_);

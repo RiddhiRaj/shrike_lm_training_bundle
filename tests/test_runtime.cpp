@@ -76,6 +76,41 @@ std::vector<uint16_t> generate(ShrikeRuntime &model, bool skip_logits) {
     return result;
 }
 
+void compare_positions(ShrikeRuntime &full, ShrikeRuntime &fast) {
+    uint16_t tokens[128];
+    const uint32_t prompt = full.prompt_count();
+    for (uint32_t i = 0; i < 128; ++i) {
+        tokens[i] = i < prompt ? full.prompt_token(i) : (i * 7919u + 13u) % 12288u;
+    }
+    const uint32_t before = fast.skipped_blocks();
+    for (uint32_t i = 0; i < 128; ++i) {
+        assert(full.infer_token(tokens[i], i) == fast.infer_token(tokens[i], i));
+    }
+    const uint32_t skipped = fast.skipped_blocks() - before;
+    std::printf("128 predictions agree with the full scan, %u of %u blocks skipped\n",
+                skipped, 128u * 12288u);
+    assert(skipped > 0);
+
+    // Extend, shorten and branch within the cached sequence. No stale suffix
+    // may survive a divergent token, even if the following tokens match.
+    assert(fast.reusable_prefix(tokens, 128) == 127);
+    assert(fast.reusable_prefix(tokens, 5) == 4);
+    assert(fast.reusable_prefix(tokens, 1) == 0);
+    tokens[3] ^= 1;
+    assert(fast.reusable_prefix(tokens, 12) == 3);
+    for (uint32_t i = 0; i < 12; ++i) {
+        const auto expected = full.infer_token(tokens[i], i);
+        if (i < 3) continue;
+        const auto actual = fast.infer_token(tokens[i], i, i == 11);
+        if (i == 3) assert(fast.reusable_prefix(tokens, 12) == 4);
+        if (i == 11) assert(actual == expected);
+    }
+    assert(fast.reusable_prefix(tokens, 13) == 12);
+    assert(full.infer_token(tokens[12], 12) == fast.infer_token(tokens[12], 12));
+    tokens[0] ^= 1;
+    assert(fast.reusable_prefix(tokens, 13) == 0);
+}
+
 int main(int argc, char **argv) {
     assert(argc == 2);
     std::ifstream file(argv[1], std::ios::binary | std::ios::ate);
@@ -86,13 +121,16 @@ int main(int argc, char **argv) {
     assert(file);
 
     ShrikeRuntime serial, parallel;
-    assert(serial.begin() && !serial.parallel());
+    assert(serial.begin(false) && !serial.parallel());
+    assert(serial.vocab_cache_bytes() == 0);
     const auto expected = generate(serial, false);
     assert(generate(serial, true) == expected);
     enable_worker = true;
     assert(parallel.begin() && parallel.parallel());
+    assert(parallel.vocab_cache_bytes() == 110592);
     assert(generate(parallel, true) == expected);
     assert(generate(parallel, false) == expected);
+    compare_positions(serial, parallel);
     stopping = true;
     start_job.release();
     worker.join();

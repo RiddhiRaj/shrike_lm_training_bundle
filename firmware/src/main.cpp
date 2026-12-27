@@ -48,8 +48,9 @@ void run_generation(const uint16_t *tokens, uint32_t count, const char *title,
     if (!stream) oled_status("Shrike LM INT4", "Prefilling prompt...");
     digitalWrite(MCU_LED, HIGH);
     const uint32_t started = micros();
+    const uint32_t reused = runtime.reusable_prefix(tokens, count);
     uint16_t next = 0;
-    for (uint32_t pos = 0; pos < count; ++pos) {
+    for (uint32_t pos = reused; pos < count; ++pos) {
         next = runtime.infer_token(tokens[pos], pos, pos + 1 == count);
         if (stream && (pos + 1) % 8 == 0 && pos + 1 < count) {
             Serial.printf("SHRIKE_PREFILL %u %u\n", pos + 1, count);
@@ -81,9 +82,9 @@ void run_generation(const uint16_t *tokens, uint32_t count, const char *title,
     digitalWrite(MCU_LED, LOW);
     if (!stream) Serial.println("\n--- generation complete ---");
     Serial.printf(
-        "SHRIKE_DONE {\"prompt_tokens\":%u,\"generated_tokens\":%u,\"prefill_us\":%u,"
+        "SHRIKE_DONE {\"prompt_tokens\":%u,\"reused_tokens\":%u,\"generated_tokens\":%u,\"prefill_us\":%u,"
         "\"decode_steps\":%u,\"decode_us\":%u,\"decode_tps\":%.3f,\"eos\":%s}\n",
-        count, emitted, prefill_us, steps, decode_us, token_rate(steps, decode_us),
+        count, reused, emitted, prefill_us, steps, decode_us, token_rate(steps, decode_us),
         next == 2 ? "true" : "false"
     );
 }
@@ -100,7 +101,8 @@ void run_default_generation() {
 void run_benchmark() {
     const ModelHeader *header = runtime.header();
     if (!runtime.prompt_count()) return;
-    // Keep the benchmark comparable with prior firmware: predict at every step.
+    // Run all positions and make a full prediction each time, even on a warm cache.
+    const uint32_t before = runtime.skipped_blocks();
     const uint32_t started = micros();
     for (uint32_t position = 0; position < runtime.prompt_count(); ++position) {
         runtime.infer_token(runtime.prompt_token(position), position);
@@ -109,7 +111,7 @@ void run_benchmark() {
     Serial.printf(
         "SHRIKE_BENCHMARK {\"model_bytes\":%u,\"prompt_tokens\":%u,"
         "\"total_ms\":%u,\"mean_token_ms\":%.3f,\"tokens_per_second\":%.3f,"
-        "\"cores\":%u,\"free_internal_bytes\":%u,"
+        "\"cores\":%u,\"vocab_cache_bytes\":%u,\"skipped_blocks\":%u,\"free_internal_bytes\":%u,"
         "\"largest_internal_block_bytes\":%u,\"psram_bytes\":%u}\n",
         header->file_bytes,
         runtime.prompt_count(),
@@ -117,6 +119,8 @@ void run_benchmark() {
         static_cast<double>(elapsed) / (1000.0 * runtime.prompt_count()),
         token_rate(runtime.prompt_count(), elapsed),
         runtime.parallel() ? 2u : 1u,
+        runtime.vocab_cache_bytes(),
+        runtime.skipped_blocks() - before,
         heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
         heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
         heap_caps_get_free_size(MALLOC_CAP_SPIRAM)

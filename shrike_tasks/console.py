@@ -150,7 +150,9 @@ def generate(port, tokenizer: Tokenizer, prompt: str, limit: int, *, interactive
 def report(stats: dict) -> None:
     prefill = stats["prefill_us"] / 1_000_000
     rate = f" · {stats['decode_tps']:.2f} tokens/s" if stats["decode_steps"] else ""
-    print(f"{stats['generated_tokens']} new tokens · prompt took {prefill:.2f}s{rate}", file=sys.stderr)
+    reused = stats.get("reused_tokens", 0)
+    cache = f" ({reused} prompt tokens reused)" if reused else ""
+    print(f"{stats['generated_tokens']} new tokens · prompt took {prefill:.2f}s{cache}{rate}", file=sys.stderr)
 
 
 def run_console(args: argparse.Namespace) -> None:

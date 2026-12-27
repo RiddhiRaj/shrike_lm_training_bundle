@@ -58,6 +58,17 @@ class ConsoleTests(unittest.TestCase):
                 console.generate(port, self.tokenizer, prompt, 24)
         self.assertEqual(len(port.requests), 1)
 
+    def test_report_accepts_old_and_new_firmware(self):
+        stats = {"prefill_us": 123000, "decode_steps": 1, "generated_tokens": 2, "decode_tps": 7.5}
+        output = io.StringIO()
+        with contextlib.redirect_stderr(output):
+            console.report(stats)
+            console.report(dict(stats, reused_tokens=4))
+        old, new = output.getvalue().splitlines()
+        self.assertNotIn("reused", old)
+        self.assertIn("4 prompt tokens reused", new)
+        self.assertIn("7.50 tokens/s", new)
+
     def test_bad_responses(self):
         with self.assertRaisesRegex(RuntimeError, "mismatch"):
             console.handshake(SerialPort(b"SHRIKE_READY 1 12345678\n"), "dc21c1d6")

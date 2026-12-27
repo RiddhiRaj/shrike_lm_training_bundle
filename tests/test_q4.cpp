@@ -14,6 +14,19 @@ int main() {
                 w = trial < 32 ? (trial % 16) * 0x11111111u : rng();
             for (auto &v : x)
                 v = trial < 32 ? (trial < 16 ? -127 : 127) : int(rng() % 255) - 127;
+            if (width == 192) {
+                const int32_t bias = shrike::q4_bias(x, 128);
+                const int32_t full = shrike::dot_q4(words, x, 128, bias);
+                for (unsigned k = 8; k <= 64; k += 8) {
+                    const int32_t block_bias = shrike::q4_bias(x + k, 64);
+                    const auto left = shrike::dot_q4(words, x, k, bias - block_bias);
+                    const auto right = shrike::dot_q4(words + k/8 + 8, x + k + 64, 64 - k, 0);
+                    const auto block = shrike::dot_q4(words + k/8, x + k, 64, block_bias);
+                    const auto bound = shrike::norm_input_64(x + k) * shrike::norm_q4_64(words + k/8);
+                    assert(left + block + right == full);
+                    assert(block <= bound && block >= -bound);
+                }
+            }
             for (unsigned base = 0; base < width; base += 128) {
                 unsigned count = width - base < 128 ? width - base : 128;
                 int32_t expected = 0;
