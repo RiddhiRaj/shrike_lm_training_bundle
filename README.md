@@ -14,6 +14,70 @@ Dataset download locations, pinned revisions, integrity hashes, and restoration
 commands are recorded in [`DATASETS.md`](DATASETS.md). Large local dataset
 payloads may be safely removed after training.
 
+## Use Shrike-Fi from a PC without an OLED
+
+Connect the 8 MiB Shrike-Fi to a USB data port and close other serial monitors.
+The board generates the text. Your PC turns the prompt into token IDs and decodes
+the reply as it arrives. Each prompt starts a new completion. The console works
+offline once the packages and firmware are installed.
+
+From the repository root, use Python 3.11 or 3.12 in a virtual environment.
+
+```bash
+python -m pip install -r requirements-console.txt
+```
+
+**First installation** is only needed if the board lacks this USB streaming
+firmware or you want to change models. The `--flash` command replaces the
+bootloader, partition table, application and model on the specified ESP32-S3. Choose the correct port
+(`COM5` on Windows, for example). Back up any existing firmware you need to keep.
+
+```bash
+python -m pip install "platformio>=6.1,<7" "esptool>=5,<6"
+python shrike.py console --device /dev/ttyACM0 --flash
+```
+
+The installer checks the model's size, header and CRC, builds the firmware and
+writes the selected model at `0x180000`. It then opens the console and checks
+the firmware protocol and model CRC. TinyStories is the default. To use
+SimpleWiki, add `--model simplewiki` when flashing and when connecting.
+The board waits for input when there is no OLED. With an OLED connected it
+still runs the standalone demo unless a USB command is already queued.
+
+**Everyday use** only needs `python shrike.py console`. If there are several
+boards, select one with `--device`. At the prompt, try
+`Once upon a time, a little robot`. Enter `/bench` for board measurements or
+`/quit` to close the port. To generate once, run
+
+```bash
+python shrike.py console --prompt "The little dragon found" --max-new-tokens 32
+```
+
+The console prints the continuation to standard output and timing to standard
+error. The default limit is 24 new tokens. The 128-token context includes the
+beginning-of-sequence token, the prompt and the generated tokens. Long prompts
+leave less room for output. Generation also stops at the end-of-sequence token.
+
+### How to read the speed measurements
+
+- **Prompt time** includes the first prediction. Intermediate prompt positions
+  populate the key and value cache and skip the final vocabulary scan.
+- **Decode tokens/s** counts subsequent model steps, including a step that
+  predicts end-of-sequence. The console omits this rate if it generates
+  no further predictions. USB mode skips OLED updates.
+- **`/bench`** runs one full prediction at every position of the stored prompt,
+  as in previous firmware. Compare `mean_token_ms` on the same board and model.
+  The result also reports `tokens_per_second` and the number of active cores.
+
+The runtime reads eight signed INT4 weights per aligned flash word. It splits
+matrix rows across the two cores and falls back to one if the worker cannot
+start. It reuses input quantization across related projections and rotary
+angles across layers. The weight format and greedy token selection are unchanged.
+
+For host checks, run `python -m unittest discover -s tests -p 'test_c*.py'`.
+With a C++20 compiler on Linux, `sh tests/test_runtime.sh` compares generated
+token IDs for both models with full and reduced prefill on one and two workers.
+
 ## Trained model candidates
 
 Each model folder contains its recipe, model card, dataset metadata, checkpoints,
@@ -219,6 +283,8 @@ Firmware serial commands are:
 - `r`: generate from the default prompt stored in `model.bin`
 - `p <token IDs>`: generate from a host-tokenized prompt
 - `b`: emit a machine-readable latency and memory benchmark
+- `?` returns the USB protocol version and model CRC
+- `s <limit> <BOS and prompt token IDs>` streams `SHRIKE_TOKEN` records and a final `SHRIKE_DONE` JSON record
 
 ## Bumblebee KWS
 
