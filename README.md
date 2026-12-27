@@ -5,7 +5,7 @@ Type a prompt on your PC and watch the completion arrive over USB. The PC
 handles tokenization and display. All transformer layers, the key/value cache
 and greedy token selection run on the board. An OLED is optional.
 
-[**8.026 predictions/s** on the TinyStories board benchmark](#board-measurements)
+[**8.026 tokens/s** on the TinyStories board benchmark](#board-measurements)
 
 The two Butterfly models each have 11,689,632 parameters. TinyStories completes
 stories and SimpleWiki continues encyclopedia-style text. The repository also
@@ -83,9 +83,11 @@ the end of the context or the end-of-sequence token, whichever comes first.
 These [recorded runs](firmware/benchmarks/tinystories.json) used one 240 MHz
 Shrike-Fi, the 6,199,216-byte TinyStories model (payload CRC `dc21c1d6`) and the
 nine stored tokens for `Once upon a time, a little robot`, including BOS.
-Each position includes a next-token prediction.
+The board processes one input token and predicts the next token at each
+position. The benchmark rate is the number of input tokens divided by elapsed
+seconds.
 
-| Firmware | Mean per prediction | Predictions/s |
+| Firmware | Mean per token | Benchmark tokens/s |
 | --- | ---: | ---: |
 | Original serial log | 1,311.56 ms | 0.762 |
 | [Dual-core USB build](https://github.com/RiddhiRaj/shrike_lm_training_bundle/commit/3ec14d567b51c23f9016e7622fc484f548e6117c) | 129.553 ms | 7.719 |
@@ -102,8 +104,9 @@ The latest run skipped 50,233 of 110,592 possible blocks. That avoided
 heap fell from 242,132 to 130,496 bytes. Neither build used PSRAM.
 
 **Live generation** has a separate timer. Two 24-token completions on the
-first USB build measured 7.52 and 7.54 tokens/s. The 8.026 figure above
-measures the stored prompt, so it should not be used as a live generation rate.
+first USB build measured 7.52 and 7.54 tokens/s. The 8.026 tokens/s
+measurement covers the stored prompt. To measure a new completion, read the
+rate printed after the generated text.
 
 - **Prompt time** includes the first prediction. The console reports how
   many tokens it could reuse from the previous sequence.

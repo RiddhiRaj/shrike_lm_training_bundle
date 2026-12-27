@@ -69,5 +69,7 @@
       "largest_internal_block_bytes": 98292,
       "psram_bytes": 0
     }
-  }
+  },
+  "benchmark_method": "Process all nine stored prompt tokens with a full prediction at each position and prefix reuse disabled. Divide the token count by elapsed seconds before rounding.",
+  "decode_method": "Count model steps after the first predicted token and divide by decode time in seconds."
 }
