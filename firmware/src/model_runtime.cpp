@@ -88,12 +88,23 @@ float read_mapped_f32(const void *address) {
 }
 
 uint32_t crc32(const uint8_t *data, size_t length) {
-    uint32_t crc = 0xffffffffu;
-    for (size_t i = 0; i < length; ++i) {
-        crc ^= read_mapped_u8(data + i);
+    uint32_t table[256];
+    for (uint32_t n = 0; n < 256; ++n) {
+        uint32_t entry = n;
         for (int bit = 0; bit < 8; ++bit) {
-            crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
+            entry = (entry >> 1) ^ (0xedb88320u & (0u - (entry & 1u)));
         }
+        table[n] = entry;
+    }
+    uint32_t crc = 0xffffffffu;
+    while (length >= 4) {
+        crc ^= read_aligned_u32(data);
+        for (int i = 0; i < 4; ++i) crc = (crc >> 8) ^ table[crc & 255u];
+        data += 4;
+        length -= 4;
+    }
+    for (size_t i = 0; i < length; ++i) {
+        crc = (crc >> 8) ^ table[(crc ^ read_mapped_u8(data + i)) & 255u];
     }
     return ~crc;
 }
