@@ -5,6 +5,8 @@ on:
       - 'firmware/**'
       - 'requirements-console.txt'
       - 'tests/test_q4.cpp'
+      - 'tests/test_runtime.*'
+      - 'models/butterfly-*/deployment/model.bin'
       - 'tests/test_console.py'
       - 'shrike_tasks/console.py'
       - 'shrike.py'
@@ -31,6 +33,8 @@ jobs:
         run: |
           g++ -std=c++11 -O3 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src tests/test_q4.cpp -o /tmp/test_q4
           /tmp/test_q4
+      - name: Compare prefill and parallel inference on both INT4 model images
+        run: sh tests/test_runtime.sh
       - name: Build for ESP32-S3
         run: |
           python -m pip install platformio
