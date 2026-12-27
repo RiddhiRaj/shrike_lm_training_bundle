@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'firmware/**'
+      - 'requirements-console.txt'
       - 'tests/test_q4.cpp'
       - 'tests/test_console.py'
       - 'shrike_tasks/console.py'
@@ -22,6 +23,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Exercise the USB client with both model releases
+        run: |
+          python -m pip install -r requirements-console.txt
+          python -m unittest discover -s tests -p 'test_c*.py' -v
       - name: Compare packed dot products to scalar math
         run: |
           g++ -std=c++11 -O3 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src tests/test_q4.cpp -o /tmp/test_q4
@@ -34,6 +39,7 @@ jobs:
         with:
           name: shrike-fi-firmware
           if-no-files-found: error
+          include-hidden-files: true
           path: |
             firmware/.pio/build/shrike-fi/bootloader.bin
             firmware/.pio/build/shrike-fi/partitions.bin

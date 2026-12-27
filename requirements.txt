@@ -3,8 +3,7 @@
 #
 # Then install this file:
 numpy>=2.0
-tokenizers>=0.22,<0.24
+-r requirements-console.txt
 huggingface_hub>=0.30
 hf_xet>=1.1
-PyYAML>=6.0
 pyarrow>=21,<22
