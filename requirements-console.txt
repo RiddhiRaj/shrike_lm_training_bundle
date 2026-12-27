@@ -1,0 +1,4 @@
+# PC prompt console (no PyTorch or CUDA required)
+pyserial>=3.5
+tokenizers>=0.22,<0.24
+PyYAML>=6.0

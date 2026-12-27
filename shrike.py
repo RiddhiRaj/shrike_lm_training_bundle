@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -151,6 +152,19 @@ def command_encode_prompt(args: argparse.Namespace) -> None:
     print("p " + " ".join(str(value) for value in ids))
 
 
+def command_console(args: argparse.Namespace) -> None:
+    try:
+        from shrike_tasks.console import run_console
+
+        run_console(args)
+    except ImportError as exc:
+        raise SystemExit("Install requirements-console.txt to use the USB console.") from exc
+    except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as exc:
+        raise SystemExit(f"Shrike-Fi: {exc}") from exc
+    except (KeyboardInterrupt, EOFError):
+        print()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Train and release Shrike model recipes")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -188,6 +202,14 @@ def build_parser() -> argparse.ArgumentParser:
     validate = commands.add_parser("validate-release")
     validate.add_argument("--manifest", required=True)
     validate.set_defaults(func=command_validate)
+
+    console = commands.add_parser("console", help="Type a prompt and stream text from Shrike-Fi over USB")
+    console.add_argument("--device", help="USB serial port, e.g. /dev/ttyACM0 or COM5")
+    console.add_argument("--model", choices=("tinystories", "simplewiki"), default="tinystories")
+    console.add_argument("--prompt", help="Generate once and exit instead of prompting repeatedly")
+    console.add_argument("--max-new-tokens", type=int, default=24)
+    console.add_argument("--flash", action="store_true", help="Install firmware and model on --device first")
+    console.set_defaults(func=command_console)
 
     benchmark = commands.add_parser("benchmark")
     benchmark.add_argument("--device", required=True)

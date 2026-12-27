@@ -1,24 +1,180 @@
-# Shrike model training bundle
+# Shrike LM
 
-This repository contains the reproducible Shrike model families for an ESP32-S3
-Shrike-fi with 8 MiB flash and no PSRAM:
+Generate text on a **Shrike-Fi ESP32-S3 with 8 MiB flash and no PSRAM**.
+Type a prompt on your PC and watch the completion arrive over USB. The PC
+handles tokenization and display. All transformer layers, the key/value cache
+and greedy token selection run on the board. An OLED is optional.
 
-- **Butterfly**: generative language models using the custom `SHRKLM1` INT4
-  runtime. Recipes now cover TinyStories and Simple English Wikipedia.
-- **Bumblebee**: compact task models exported as INT8 ESP-DL artifacts.
-  Recipes now cover offline keyword spotting and camera person presence.
+[**8.026 tokens/s** on the TinyStories board benchmark](#board-measurements)
 
-Both Butterfly variants have exactly 11,689,632 trainable parameters.
+The two Butterfly models each have 11,689,632 parameters. TinyStories completes
+stories and SimpleWiki continues encyclopedia-style text. The repository also
+includes Bumblebee keyword and person detection models.
 
-Dataset download locations, pinned revisions, integrity hashes, and restoration
-commands are recorded in [`DATASETS.md`](DATASETS.md). Large local dataset
-payloads may be safely removed after training.
+[USB quick start](#usb-quick-start) · [Board measurements](#board-measurements) ·
+[Inference optimizations](#inference-optimizations) · [Models](#trained-model-candidates) ·
+[Training](#training-environment) · [Datasets](DATASETS.md)
+
+## USB quick start
+
+Use a USB data cable and close any serial monitor using the same port. From the
+repository root, set up Python 3.11 or 3.12. The console runs without a GPU,
+PyTorch or a network connection after installation.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-console.txt
+```
+
+### Install the firmware and model
+
+Skip this step if the board already runs the current firmware and model.
+Replace `/dev/ttyACM0` with the correct port for your board, such as `COM5`
+on Windows. **`--flash` overwrites the bootloader, partition table, application
+and model.** Save any existing firmware you need before continuing.
+
+```bash
+python -m pip install "platformio>=6.1,<7" "esptool>=5,<6"
+python shrike.py console --device /dev/ttyACM0 --flash
+```
+
+The installer checks the model size, header and CRC, builds the firmware,
+writes the model at `0x180000` and opens the console. The board checks the
+model CRC at boot. TinyStories is the default. For SimpleWiki, add
+`--model simplewiki` both when flashing and when connecting.
+
+### Update just the firmware
+
+If this repository's firmware and partition layout are already installed, close
+the console and run the following from the updated checkout. PlatformIO leaves
+the model partition in place.
+
+```bash
+python -m platformio run -d firmware -t upload --upload-port /dev/ttyACM0
+```
+
+### Send a prompt
+
+For everyday use, plug in the board and start the console.
+
+```bash
+python shrike.py console
+```
+
+Try `Once upon a time, a little robot`. Each prompt starts a fresh completion.
+Use `/bench` for board measurements and `/quit` to close the port. If several
+boards are connected, specify `--device`. With an OLED attached, the board
+plays its standalone demo at startup unless a USB command is already waiting.
+
+For scripts, use a single prompt. Standard output contains the continuation.
+Connection information and timing go to standard error.
+
+```bash
+python shrike.py console --prompt "The little dragon found" --max-new-tokens 32
+```
+
+The default limit is 24 new tokens. The beginning-of-sequence token, prompt
+and output share a 128-token window. The board stops at the output limit,
+the end of the context or the end-of-sequence token, whichever comes first.
+
+## Board measurements
+
+These [recorded runs](firmware/benchmarks/tinystories.json) used one 240 MHz
+Shrike-Fi, the 6,199,216-byte TinyStories model (payload CRC `dc21c1d6`) and the
+nine stored tokens for `Once upon a time, a little robot`, including BOS.
+The board processes one input token and predicts the next token at each
+position. The benchmark rate is the number of input tokens divided by elapsed
+seconds.
+
+| Firmware | Mean per token | Benchmark tokens/s |
+| --- | ---: | ---: |
+| Original serial log | 1,311.56 ms | 0.762 |
+| [Dual-core USB build](https://github.com/RiddhiRaj/shrike_lm_training_bundle/commit/3ec14d567b51c23f9016e7622fc484f548e6117c) | 129.553 ms | 7.719 |
+| [Cached vocabulary](https://github.com/RiddhiRaj/shrike_lm_training_bundle/commit/b59a4c4eb3a24d8c99e09d8bae0842f93bd91bf7) | 124.594 ms | **8.026** |
+
+The first firmware update was **10.1× faster** than the original. The
+vocabulary cache and bounds brought another **4.0%** in this benchmark,
+or **10.5× overall**. The original rate comes from nine per-position timings.
+The other rows use the firmware's `/bench` timer. These are single runs on
+one board. They measure the combined effect of each update.
+
+The latest run skipped 50,233 of 110,592 possible blocks. That avoided
+3,214,912 integer weight products across the nine predictions. Free internal
+heap fell from 242,132 to 130,496 bytes. Neither build used PSRAM.
+
+**Live generation** has a separate timer. Two 24-token completions on the
+first USB build measured 7.52 and 7.54 tokens/s. The 8.026 tokens/s
+measurement covers the stored prompt. To measure a new completion, read the
+rate printed after the generated text.
+
+- **Prompt time** includes the first prediction. The console reports how
+  many tokens it could reuse from the previous sequence.
+- **Decode tokens/s** measures subsequent model steps, including a step that
+  predicts end-of-sequence. If there are no further steps, the rate is omitted.
+- **`/bench`** recomputes every stored prompt position and disables prefix
+  reuse for that run. `cores` reports active workers, `vocab_cache_bytes`
+  reports optional cache storage and `skipped_blocks` counts 64-weight blocks
+  ruled out across the run. Close the console before saving a separate JSON run.
+
+```bash
+python shrike.py benchmark --device /dev/ttyACM0 --output benchmark.json
+```
+
+## Inference optimizations
+
+The [matrix kernel](firmware/src/q4.h) and [runtime](firmware/src/model_runtime.cpp)
+use the same INT4 model files and the same greedy decoding rule.
+
+- **Packed weights.** A full prediction uses 4,608,000 matrix weights. Reading
+  eight signed INT4 weights from one aligned 32-bit word cuts explicit weight
+  loads from 4,608,000 to 576,000 before any blocks are skipped. These are
+  source-level loads. The hardware cache determines physical flash traffic.
+- **Two cores.** Each core handles half the matrix rows. The vocabulary scan
+  combines the two best scores and breaks ties in favor of the smaller token ID.
+  The hot loop runs in instruction RAM. The build removes the default `-Os`
+  size optimization so `-O3` applies. If the second worker cannot start,
+  one core takes all rows.
+- **Shared calculations.** Query, key and value projections share quantized
+  inputs. The feed-forward gate and up projections do the same. All heads and
+  layers reuse the same 16 sine/cosine pairs for a token position.
+- **Prompt processing.** For each intermediate prompt token, the last
+  layer stops once it has stored the keys and values. Skipping the rest of
+  that layer and the vocabulary scan reduces the wait for the first output.
+  USB streaming also avoids OLED redraws.
+
+### Vocabulary bounds and prompt reuse
+
+The vocabulary projection alone accounts for 12,288 × 192 weight products,
+or 51.2% of a full prediction. The firmware optionally uses **108 KiB** of
+internal RAM to cache the two scales and one rounded-up norm per vocabulary row.
+It scores 128 weights first. If the Cauchy–Schwarz upper bound for the remaining
+64 weights cannot beat the current best score, it skips that aligned 32-byte
+block. Close scores and ties get a full evaluation. If allocation fails, the
+runtime uses the full scan. Both paths use the same model weights.
+
+The board also remembers the token IDs for which its key/value cache is valid.
+A new prompt can reuse an exact matching prefix. The first differing token
+invalidates the later entries, and the final prompt token always gets a fresh
+prediction. No earlier conversation is appended to the prompt.
+
+### Verify the implementation
+
+```bash
+python -m unittest discover -s tests -p 'test_c*.py'
+sh tests/test_runtime.sh
+```
+
+The Linux host test needs a C++20 compiler. It compares the optimized and
+full-scan paths on both models, including changed prefixes and all 128 positions.
+The [board workflow](.github/workflows/shrike-fi.yml) also checks packed
+integer products against scalar math and builds ESP32-S3 firmware.
 
 ## Trained model candidates
 
-Each model folder contains its recipe, model card, dataset metadata, checkpoints,
-and device exports. Packaged copies are in `dist/`, and board backups are in
-`deployment/backup/`.
+Each model folder contains its recipe, model card, dataset metadata, checkpoints
+and device exports. See [DATASETS.md](DATASETS.md) for the pinned sources, integrity
+hashes and restoration commands.
 
 | Recipe | Task | Validation result | Deployment artifact |
 | --- | --- | --- | --- |
@@ -31,16 +187,14 @@ The desktop evaluation gates pass for both Bumblebee candidates. Physical
 ESP32-S3 latency, memory, and golden-output checks still require a connected
 board before either artifact should be called hardware-validated.
 
-## 1. Environment
+## Training environment
 
-Use Python 3.11 or 3.12. Install a CUDA-enabled PyTorch wheel suitable for your
-RTX 5070 from the official PyTorch installation selector. Then:
+Use Python 3.11 or 3.12. In your virtual environment, install PyTorch with
+CUDA support for your GPU, then install the training dependencies.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 
 python - <<'PY'
 import torch
@@ -200,25 +354,24 @@ python train_shrike_lm.py quant-check \
   --work-dir models/butterfly-tinystories-12m
 ```
 
-## Prompts are runtime data, not trained weights
+## Standalone prompts and the serial protocol
 
-The prompt passed to `export_shrike_model.py` is stored as a short token-ID
-array for the standalone boot demo. It is not embedded into the model's learned
-parameters. In particular, `ple_table.weight` is a learned token/per-layer
-embedding table shared by every input, not a stored prompt.
-
-Encode any prompt on the host and paste the resulting `p ...` command into the
-firmware serial monitor:
+The exporter stores a short token-ID array in `model.bin` for the standalone
+boot demo. You can change the runtime prompt without retraining or reflashing.
+Use the USB console for plain text. For a manual serial monitor at 115200 baud,
+encode a prompt and paste the resulting `p ...` command with a newline.
 
 ```bash
 python shrike.py encode-prompt --prompt "Once upon a time, a small bee"
 ```
 
-Firmware serial commands are:
-
-- `r`: generate from the default prompt stored in `model.bin`
-- `p <token IDs>`: generate from a host-tokenized prompt
-- `b`: emit a machine-readable latency and memory benchmark
+| Command | Response |
+| --- | --- |
+| `r` | Generate from the default prompt stored in `model.bin`. |
+| `p <token IDs>` | Generate from a host-tokenized prompt and mirror text to an attached OLED. |
+| `b` | Return a `SHRIKE_BENCHMARK` JSON record. |
+| `?` | Return the USB protocol version and model CRC. |
+| `s <limit> <BOS and prompt token IDs>` | Stream `SHRIKE_TOKEN` records and a final `SHRIKE_DONE` JSON record. |
 
 ## Bumblebee KWS
 
@@ -284,11 +437,3 @@ python shrike.py package --config models/butterfly-simplewiki-12m/recipe.yaml
 
 The prepared corpus contains 75,382,829 training tokens and 1,393,355
 validation tokens. The completed run processed 393,216,000 sampled tokens.
-
-## Physical-board benchmark
-
-After flashing firmware, collect the JSON benchmark over USB serial:
-
-```bash
-python shrike.py benchmark --device /dev/ttyACM0 --output benchmark.json
-```
