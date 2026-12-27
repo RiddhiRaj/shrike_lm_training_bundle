@@ -3,6 +3,9 @@
 #include <Arduino.h>
 #include <esp_partition.h>
 #include <esp_spi_flash.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+#include <freertos/task.h>
 
 #include "model_format.h"
 
@@ -11,7 +14,9 @@ public:
     bool begin();
     uint32_t prompt_count() const;
     uint16_t prompt_token(uint32_t index) const;
-    uint16_t infer_token(uint16_t token, uint32_t position);
+    // Set predict=false for prompt positions whose logits will be discarded.
+    uint16_t infer_token(uint16_t token, uint32_t position, bool predict = true);
+    bool parallel() const { return worker_ != nullptr; }
     size_t token_piece(uint16_t token, char *output, size_t capacity) const;
     const ModelHeader *header() const { return header_; }
 
@@ -19,18 +24,38 @@ private:
     const TensorDesc &tensor(uint32_t id) const;
     void embedding(uint32_t id, uint16_t row, float *output) const;
     void linear(uint32_t id, const float *input, float *output);
+    float prepare_input(const float *input, uint32_t cols);
+    uint16_t project(uint32_t id, float scale, float *output);
+    struct Best {
+        float logit;
+        uint16_t token;
+    };
+    Best project_rows(uint32_t first, uint32_t end) const;
+    static void worker_loop(void *arg);
+    void prepare_rope(uint32_t position);
     void rms_norm(const float *input, float *output, uint32_t dim, uint32_t weight_id) const;
-    void apply_rope(float *vector, uint32_t heads, uint32_t position) const;
+    void apply_rope(float *vector, uint32_t heads) const;
     void store_kv(uint32_t layer, uint32_t position);
     void attention(uint32_t layer, uint32_t position);
-    uint16_t output_argmax(const float *input);
 
     const uint8_t *mapped_ = nullptr;
     const ModelHeader *header_ = nullptr;
     const TensorDesc *descriptors_ = nullptr;
     spi_flash_mmap_handle_t mmap_handle_ = 0;
 
-    int8_t quantized_[384] = {};
+    // One producer (the Arduino loop) publishes an immutable job until both
+    // disjoint row ranges finish. A null output requests a vocabulary argmax.
+    TaskHandle_t worker_ = nullptr;
+    SemaphoreHandle_t done_ = nullptr;
+    const TensorDesc *matrix_ = nullptr;
+    float *output_ = nullptr;
+    float scale_ = 0;
+    Best worker_best_ = {};
+    int16_t quantized_[384] = {};
+    int32_t bias_[3] = {};
+    float rope_freq_[16] = {};
+    float rope_cos_[16] = {};
+    float rope_sin_[16] = {};
     float x_[192] = {};
     float normed_[384] = {};
     float contextual_[576] = {};

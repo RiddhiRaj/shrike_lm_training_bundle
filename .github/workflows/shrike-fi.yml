@@ -1,0 +1,40 @@
+name: Shrike-Fi board
+on:
+  push:
+    paths:
+      - 'firmware/**'
+      - 'tests/test_q4.cpp'
+      - 'tests/test_console.py'
+      - 'shrike_tasks/console.py'
+      - 'shrike.py'
+      - '.github/workflows/shrike-fi.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare packed dot products to scalar math
+        run: |
+          g++ -std=c++11 -O3 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover -Ifirmware/src tests/test_q4.cpp -o /tmp/test_q4
+          /tmp/test_q4
+      - name: Build for ESP32-S3
+        run: |
+          python -m pip install platformio
+          python -m platformio run -d firmware
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shrike-fi-firmware
+          if-no-files-found: error
+          path: |
+            firmware/.pio/build/shrike-fi/bootloader.bin
+            firmware/.pio/build/shrike-fi/partitions.bin
+            firmware/.pio/build/shrike-fi/firmware.bin
